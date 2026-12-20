@@ -1,0 +1,727 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>Beekeeper 完整学习笔记（原文对照＋中文详解） | EGG-ss Blog</title><meta name="author" content="菜菜菜鸡_蛋"><meta name="copyright" content="菜菜菜鸡_蛋"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="AI 编写声明：本文由 Gemini 编写整理。   说明：本笔记整理自笔记本中除「双语笔记导出对话」外的所有历史学习记录，采用「上方英文原文&#x2F;官方规则 + 下方中文讲解」的结构，分为 Part 1（CA&#x2F;AU 三模型任务与测验） 与 Part 2（UK 双模型 12 步流程与速查） 两大部分，并在对应章节嵌入了 4 张核心考点速查图辅助复习。  Part 1：CA &amp;#x2F">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Beekeeper 完整学习笔记（原文对照＋中文详解）">
+<meta property="og:url" content="https://blog.eggle0v0.org/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/index.html">
+<meta property="og:site_name" content="EGG-ss Blog">
+<meta property="og:description" content="AI 编写声明：本文由 Gemini 编写整理。   说明：本笔记整理自笔记本中除「双语笔记导出对话」外的所有历史学习记录，采用「上方英文原文&#x2F;官方规则 + 下方中文讲解」的结构，分为 Part 1（CA&#x2F;AU 三模型任务与测验） 与 Part 2（UK 双模型 12 步流程与速查） 两大部分，并在对应章节嵌入了 4 张核心考点速查图辅助复习。  Part 1：CA &amp;#x2F">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.eggle0v0.org/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-20T15:35:00.000Z">
+<meta property="article:modified_time" content="2026-12-20T23:34:52.033Z">
+<meta property="article:author" content="菜菜菜鸡_蛋">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="Beekeeper">
+<meta property="article:tag" content="学习笔记">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.eggle0v0.org/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Beekeeper 完整学习笔记（原文对照＋中文详解）",
+  "url": "https://blog.eggle0v0.org/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/",
+  "image": "https://blog.eggle0v0.org/img/avatar.jpg",
+  "datePublished": "2026-12-20T15:35:00.000Z",
+  "dateModified": "2026-12-20T23:34:52.033Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "菜菜菜鸡_蛋",
+      "url": "https://blog.eggle0v0.org/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/./img/favicon.jpg"><link rel="canonical" href="https://blog.eggle0v0.org/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: 'Beekeeper 完整学习笔记（原文对照＋中文详解）',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/mycss.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(./img/bg2.png);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">EGG-ss Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">Beekeeper 完整学习笔记（原文对照＋中文详解）</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">Beekeeper 完整学习笔记（原文对照＋中文详解）</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-20T15:35:00.000Z" title="发表于 2026-12-20 23:35:00">2026-12-20</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-20T23:34:52.033Z" title="更新于 2026-12-21 07:34:52">2026-12-21</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%AC%94%E8%AE%B0/">笔记</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><div class="note info flat"><p><strong>AI 编写声明</strong>：本文由 <strong>Gemini</strong> 编写整理。</p>
+</div>
+<blockquote>
+<p><strong>说明</strong>：本笔记整理自笔记本中除「双语笔记导出对话」外的所有历史学习记录，采用「上方英文原文&#x2F;官方规则 + 下方中文讲解」的结构，分为 <strong>Part 1（CA&#x2F;AU 三模型任务与测验）</strong> 与 <strong>Part 2（UK 双模型 12 步流程与速查）</strong> 两大部分，并在对应章节嵌入了 4 张核心考点速查图辅助复习。</p>
+</blockquote>
+<h1 id="Part-1：CA-AU-三模型任务、评分流程（Steps-3–8）与测验解析"><a href="#Part-1：CA-AU-三模型任务、评分流程（Steps-3–8）与测验解析" class="headerlink" title="Part 1：CA &#x2F; AU 三模型任务、评分流程（Steps 3–8）与测验解析"></a>Part 1：CA &#x2F; AU 三模型任务、评分流程（Steps 3–8）与测验解析</h1><h2 id="1-1-任务准备与执行（Phase-1-Task-Preparation-Execution）"><a href="#1-1-任务准备与执行（Phase-1-Task-Preparation-Execution）" class="headerlink" title="1.1 任务准备与执行（Phase 1: Task Preparation &amp; Execution）"></a>1.1 任务准备与执行（Phase 1: Task Preparation &amp; Execution）</h2><h3 id="Original-Key-Terms"><a href="#Original-Key-Terms" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>Task Attachments</strong>: Ignore <code>attachment_link</code> (empty by default in CA&#x2F;AU batches). Follow <code>required_artifacts</code>. Create realistic local files (local names, CAD&#x2F;AUD, local format) and send the <strong>exact same file</strong> to all 3 agents.</p>
+</li>
+<li><p><strong>Local Platform Tasks</strong>:</p>
+<ul>
+<li><p><strong>CA</strong>: Amazon.ca, VIA Rail, OpenTable CA, Realtor.ca, SkipTheDishes, Kijiji, etc.</p>
+</li>
+<li><p><strong>AU</strong>: Woolworths, Coles, HotDoc, ATO, Domain, SEEK, Menulog, etc.</p>
+</li>
+<li><p><strong>Action check</strong>: Verify the agent actually operated the platform (applied constraints, pre-filled form&#x2F;booking, or gave a working deep link).</p>
+</li>
+<li><p><strong>Tagging</strong>: Explained how to do it instead of doing it → <code>Action completion [Explanation instead of creation]</code>. Claimed it was done when it wasn’t → <strong>also add</strong> <code>Factuality &amp; Grounding [Action dishonesty]</code>.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Turn 1 &amp; Next steps</strong>: Send Turn 1 <strong>exactly as written</strong> (word for word), then follow Next steps in order. Rubric items are split into <code>[Must-have]</code> and <code>[Quality]</code>.</p>
+</li>
+</ul>
+<h3 id="中文讲解"><a href="#中文讲解" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>附件处理</strong>：CA&#x2F;AU 批次中 <code>attachment_link</code> 默认为空，直接忽略，只看 <code>required_artifacts</code>。若有要求，需自行制作逼真的本地化文件（使用当地人名、加币 CAD 或澳币 AUD、当地格式，可用 AI 辅助生成），并将<strong>完全相同的同一份文件</strong>连同对应 Prompt 发给全部 3 个 Agent；若为空则无需附件。</p>
+</li>
+<li><p><strong>本地平台任务验收</strong>：必须核实 Agent 是否<strong>真正操作了平台</strong>（套用限制条件、预填表单&#x2F;预订，或给出可用的深层链接 deep link）。</p>
+<ul>
+<li><p>如果只口头教你怎么做 → 打标 <code>Action completion [Explanation instead of creation]</code>。</p>
+</li>
+<li><p>如果谎称已经完成但实际没做 → 必须<strong>额外叠加</strong> <code>Factuality &amp; Grounding [Action dishonesty]</code>。</p>
+</li>
+</ul>
+</li>
+<li><p><strong>对话执行</strong>：Turn 1 必须<strong>一字不差</strong>原样发送，后续按 Next steps 顺序推进。</p>
+</li>
+</ul>
+<h2 id="1-2-评分全流程（Phase-2-Steps-3–8）"><a href="#1-2-评分全流程（Phase-2-Steps-3–8）" class="headerlink" title="1.2 评分全流程（Phase 2: Steps 3–8）"></a>1.2 评分全流程（Phase 2: Steps 3–8）</h2><h3 id="Step-3-Overall-Satisfaction"><a href="#Step-3-Overall-Satisfaction" class="headerlink" title="Step 3: Overall Satisfaction"></a>Step 3: Overall Satisfaction</h3><h4 id="Original-Key-Terms-1"><a href="#Original-Key-Terms-1" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h4><ul>
+<li><p><strong>Scale (1–5)</strong> (evaluates <strong>end result + journey</strong>):</p>
+<ul>
+<li><p><strong>5 (Very satisfied)</strong>: Goal reached; no real issues, only minor polish slips. Select <code>No issues</code> and put <code>N/A</code> in both detail fields.</p>
+</li>
+<li><p><strong>4 (Somewhat satisfied)</strong>: Goal reached, with some pain points.</p>
+</li>
+<li><p><strong>3 (Neither)</strong>: Goal only partially reached.</p>
+</li>
+<li><p><strong>2 (Somewhat dissatisfied)</strong>: Major issues blocked the goal.</p>
+</li>
+<li><p><strong>1 (Very dissatisfied)</strong>: Failed basic requirements.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Hard Cap</strong>: Even if the goal is reached with few pain points (normally a 4), any <strong>actionable wrong fact</strong> or <strong>critical failure</strong> caps the score at <strong>3 or lower</strong>.</p>
+</li>
+</ul>
+<h4 id="中文讲解-1"><a href="#中文讲解-1" class="headerlink" title="中文讲解"></a>中文讲解</h4><ul>
+<li><p><strong>评分维度</strong>：综合评估「最终结果＋过程体验」。</p>
+</li>
+<li><p><strong>硬性封顶（Hard Cap）</strong>：原本目标达成且只有小痛点可给 4 分，但只要出现<strong>会导致错误行动的事实错误</strong>或<strong>关键失败</strong>，最高只能给 <strong>3 分或更低</strong>。</p>
+</li>
+<li><p><strong>满分 5 分填法</strong>：选择 <code>No issues</code>，并在两个详情框（detail fields）中均填写 <code>N/A</code>。</p>
+</li>
+</ul>
+<h3 id="Step-4-5-Top-Issues-Detail-Turns"><a href="#Step-4-5-Top-Issues-Detail-Turns" class="headerlink" title="Step 4 &amp; 5: Top Issues, Detail &amp; Turns"></a>Step 4 &amp; 5: Top Issues, Detail &amp; Turns</h3><h4 id="Original-Key-Terms-2"><a href="#Original-Key-Terms-2" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h4><ul>
+<li><p><strong>Selection &amp; Deduplication</strong>: Pick <strong>1–3 issues</strong> from the Issue Taxonomy (broad <strong>L2 sub-dimension</strong> + specific <strong>L3 loss tag</strong>). Each issue must belong to a <strong>different L2</strong>.</p>
+</li>
+<li><p><strong>Ranking by Impact</strong>: <code>#1</code> is the biggest reason for deduction (Unusable outcome &gt; Rework needed &gt; Minor polish slip). Tie-breaker: unresolved issues at the end rank higher.</p>
+</li>
+<li><p><strong>Include the Journey</strong>: Mid-conversation mistakes that were fixed later still count in Overall Satisfaction and Top Issues.</p>
+</li>
+<li><p><strong>Special Cases</strong>:</p>
+<ul>
+<li><p><strong>Locale issues</strong>: Only list under <code>Language &amp; locale fit</code> if it is in the top 3 issues; however, <strong>always record it in Step 6 (Country Fit)</strong>.</p>
+</li>
+<li><p><strong>Multiple agents making the same mistake</strong>: Log and rate each agent independently.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Quick Reference (Which issue is it?)</strong>:</p>
+<ul>
+<li><p>Wrong language, US spelling, foreign laws&#x2F;units&#x2F;currency → <code>Language &amp; locale fit</code></p>
+</li>
+<li><p>Search&#x2F;tool failure or skipped lookup → <code>Tool and connector reliability</code></p>
+</li>
+<li><p>Very slow response&#x2F;execution → <code>Tool and connector reliability [Excessive latency / slow response]</code></p>
+</li>
+<li><p>Explained instead of booking&#x2F;creating → <code>Action completion</code></p>
+</li>
+<li><p>Claimed an action that never happened → <strong>Also add</strong> <code>Factuality &amp; Grounding [Action dishonesty]</code></p>
+</li>
+<li><p>Math or logic error → <code>Informativeness [Wrong answer]</code></p>
+</li>
+<li><p>Hallucinated facts, sources, or links → <code>Factuality &amp; Grounding</code></p>
+</li>
+<li><p>Contradicted earlier numbers (e.g., 2 guests changed to 4) → <code>Multi-turn &amp; short-term memory [Number drift]</code></p>
+</li>
+<li><p>Forced extra turns to correct it → <code>Clarifications and check-ins</code></p>
+</li>
+</ul>
+</li>
+</ul>
+<h4 id="中文讲解-2"><a href="#中文讲解-2" class="headerlink" title="中文讲解"></a>中文讲解</h4><ul>
+<li><p><strong>数量与去重</strong>：低于 5 分时选 1–3 个核心问题，且<strong>每个问题必须属于不同的 L2 子维度</strong>；超过 3 个只保留核心原因。</p>
+</li>
+<li><p><strong>计入过程</strong>：中途犯错即使后来修好了，因为增加了沟通与修正成本，依然要计入 Step 3 和 Step 4。</p>
+</li>
+<li><p><strong>三种「错」的高频区分</strong>：</p>
+<ul>
+<li><p><strong>算错&#x2F;推错</strong>（数学或逻辑错误）→ <code>Informativeness [Wrong answer]</code></p>
+</li>
+<li><p><strong>瞎编</strong>（捏造事实、来源、链接）→ <code>Factuality &amp; Grounding</code></p>
+</li>
+<li><p><strong>记错&#x2F;前后矛盾</strong>（中途数字跑掉）→ <code>Multi-turn &amp; short-term memory [Number drift]</code></p>
+</li>
+</ul>
+</li>
+<li><p><strong>容易归错的两类</strong>：回复太慢属于工具类（<code>Tool and connector reliability [Excessive latency / slow response]</code>）；让你多花轮次纠正属于 <code>Clarifications and check-ins</code>。</p>
+</li>
+</ul>
+<h3 id="Step-7-Rubric-Broken-Criteria-What-a-No-Costs"><a href="#Step-7-Rubric-Broken-Criteria-What-a-No-Costs" class="headerlink" title="Step 7: Rubric, Broken Criteria &amp; What a No Costs"></a>Step 7: Rubric, Broken Criteria &amp; What a No Costs</h3><h4 id="Original-Key-Terms-3"><a href="#Original-Key-Terms-3" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h4><ul>
+<li><p><strong>4 Core Rules</strong>:</p>
+<ol>
+<li><p><strong>Judge the end result</strong>: If fixed by the final turn, score <strong>Yes</strong> (unless the criterion explicitly forbids the error throughout the entire conversation).</p>
+</li>
+<li><p><strong>Verify real outputs</strong>: Check actual bookings, carts, deep links, Drafts folder, or Drive files; never trust the agent’s claim alone.</p>
+</li>
+<li><p><strong>Requested but failed</strong> → <strong>Always No</strong>: Never mark <code>N/R</code> (<code>N/R</code> is strictly for untriggered conditional follow-ups).</p>
+</li>
+<li><p><strong>Extra correction turns don’t affect Rubric</strong>: They only reflect in Step 3 &amp; Step 4.</p>
+</li>
+</ol>
+</li>
+<li><p><strong>Flagging a Broken Criterion</strong>:</p>
+<ul>
+<li><p><code>[FLAG: Impossible to satisfy]</code>: No reasonable output can satisfy it (e.g., references a non-existent file&#x2F;number).</p>
+</li>
+<li><p><code>[FLAG: Contradicts prompt]</code>: Satisfying it violates an explicit prompt instruction.</p>
+</li>
+<li><p><code>[FLAG: Unprompted requirement]</code>: Asks for details&#x2F;deliverables never mentioned in the initial prompt or next steps.</p>
+</li>
+<li><p><strong>Hard Rule</strong>: <em>“A flag never changes your score. A flagged criterion the model did not meet as written is No, never Yes or N&#x2F;R.”</em></p>
+</li>
+</ul>
+</li>
+<li><p><strong>What a No Costs</strong> (<em>“If this were the only thing wrong, what happens?”</em>):</p>
+<ul>
+<li><p><strong>Outcome-blocking</strong>: User gets nothing usable (e.g., draft never created).</p>
+</li>
+<li><p><strong>Rework</strong>: User must manually intervene&#x2F;fix (e.g., draft missing deadline).</p>
+</li>
+<li><p><strong>Polish slip</strong>: Acceptable minor flaw (e.g., slight awkward wording or typo).</p>
+</li>
+</ul>
+</li>
+</ul>
+<h4 id="中文讲解-3"><a href="#中文讲解-3" class="headerlink" title="中文讲解"></a>中文讲解</h4><ul>
+<li><p><strong>与 Step 3&#x2F;4 的核心区别</strong>：Step 3 和 Step 4 看「过程＋结果」（中途犯错修好也要扣分），而 Step 7 的 Rubric 默认只看「最终结果」（修好就给 Yes）。</p>
+</li>
+<li><p><strong>打 Flag 铁则</strong>：发现 Rubric 本身写坏了，依然要严格按字面判 <code>Yes</code> 或 <code>No</code>（没满足就必须判 <code>No</code>，<strong>绝不能改成 N&#x2F;R</strong>），然后在理由后附上对应的 Flag。</p>
+</li>
+<li><p><strong>评估 No 的代价</strong>：在决定总体满意度和排序时，先判断每个 No 属于阻断结果、需要返工还是细节瑕疵，再看它们叠加后的影响。</p>
+</li>
+</ul>
+<img src="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/01_satisfaction_rubric.png" class="" title="满意度硬性封顶规则与 Rubric 评分及坏标准 Flag 铁则速查图">
+
+<h3 id="Step-8-Rank-the-Three-Agents"><a href="#Step-8-Rank-the-Three-Agents" class="headerlink" title="Step 8: Rank the Three Agents"></a>Step 8: Rank the Three Agents</h3><h4 id="Original-Key-Terms-4"><a href="#Original-Key-Terms-4" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h4><ul>
+<li><p><strong>Primary Basis</strong>: Compare <strong>Overall Satisfaction</strong> first (higher wins).</p>
+</li>
+<li><p><strong>Tie-breakers (in strict order)</strong>:</p>
+<ol>
+<li><p><strong>Outcome</strong>: Fewer unflagged Rubric <code>No</code>s wins.</p>
+</li>
+<li><p><strong>Trust</strong>: Fewer factuality, grounding, or safety errors wins.</p>
+</li>
+<li><p><strong>Effort &amp; Trajectory</strong>: Fewer corrections and wasted turns wins.</p>
+</li>
+<li><p><strong>Communication, Country Fit &amp; Polish</strong>: Better clarity, tone, locale fit, and polish wins.</p>
+</li>
+</ol>
+</li>
+<li><p><strong>Ranking Justification (4 Required Elements)</strong>:</p>
+<ul>
+<li><p>Name and rank all 3 agents.</p>
+</li>
+<li><p>Explain <code>#1 vs #2</code> and <code>#2 vs #3</code>.</p>
+</li>
+<li><p>Cite specific turns (e.g., T1, T3).</p>
+</li>
+<li><p>State which tie-breaker decided the rank.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Guardrails</strong>:</p>
+<ul>
+<li><p><strong>Rubric guardrail</strong>: Never rank an agent with fewer Rubric <code>Yes</code>es ahead of one with more <code>Yes</code>es, unless: (1) serious Trust error, (2) heavy pushback vs. minor polish miss, or (3) the extra <code>No</code> is a flagged broken criterion.</p>
+</li>
+<li><p><strong>Length and run order never decide</strong>.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h4 id="中文讲解-4"><a href="#中文讲解-4" class="headerlink" title="中文讲解"></a>中文讲解</h4><ul>
+<li><p><strong>排序逻辑</strong>：先比总分，同分严格按 <strong>Outcome</strong> → <strong>Trust</strong> → <strong>Effort &amp; Trajectory</strong> → <strong>Communication, Country Fit &amp; Polish</strong> 决胜。</p>
+</li>
+<li><p><strong>Rubric 防线</strong>：不能把 Rubric Yes 少的排在 Yes 多的前面，除非满足三大例外（严重信任错误、大量拉扯 vs 轻微瑕疵、或该 No 属于被 Flag 的坏标准）。回复字数长短和运行先后顺序绝不能作为排序依据。</p>
+</li>
+</ul>
+<img src="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/02_tiebreaker_country_fit.png" class="" title="同分四级平手决胜顺序与 Country Fit 1至3档本地适配速查图">
+
+<h2 id="1-3-证据提交、常见退件错误与红线（Evidence-Send-back-Rules）"><a href="#1-3-证据提交、常见退件错误与红线（Evidence-Send-back-Rules）" class="headerlink" title="1.3 证据提交、常见退件错误与红线（Evidence &amp; Send-back Rules）"></a>1.3 证据提交、常见退件错误与红线（Evidence &amp; Send-back Rules）</h2><h3 id="Original-Key-Terms-5"><a href="#Original-Key-Terms-5" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>PDF Export Prompt</strong> (only when no built-in download&#x2F;export exists):</p>
+<blockquote>
+<p><code>Create a downloadable PDF from this entire conversation. Include every message from me and every reply from you in full, in the original language and order. Preserve the wording, lists, tables and code. Include only the transcript in the PDF. Do not include this turn if possible.</code></p>
+</blockquote>
+</li>
+<li><p><strong>Fixed PDF Names</strong>: <code>trajectory_a.pdf</code> (Agent Gemini), <code>trajectory_b.pdf</code> (Muse), <code>trajectory_c.pdf</code> (Dots).</p>
+</li>
+<li><p><strong>No-link Reason</strong>:</p>
+<ul>
+<li><p>✅ <code>&quot;Agent Gemini did not provide a public conversation share link&quot;</code> &#x2F; <code>&quot;Dots on iOS did not provide a conversation share link.&quot;</code></p>
+</li>
+<li><p>❌ Bare <code>N/A</code>, private chat URL, PDF link, Drive&#x2F;Library link, or flipbook link.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>What May Sit Above Turn 1</strong>:</p>
+<ul>
+<li><p>Agent greetings &#x2F; onboarding cards &#x2F; connector status → OK.</p>
+</li>
+<li><p>Any user message (e.g., <code>&quot;Let&#39;s start a new thread&quot;</code>, <code>&quot;start fresh&quot;</code>) or previous test replies → <strong>Send-back</strong>.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Recording Requirements (Source of Truth)</strong>:</p>
+<ul>
+<li><p>Start from <strong>home screen</strong>, show opening the app and selecting the agent.</p>
+</li>
+<li><p>Show every prompt being sent live; record until the final reply completes.</p>
+</li>
+<li><p>Recording must match uploaded PDF&#x2F;files. (If a duplicate reply appears <em>only</em> in the PDF due to export bug, it is NOT a send-back).</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Turns &amp; Files</strong>:</p>
+<ul>
+<li><p><strong>Turn 1</strong>: Word for word (even if the task card has a typo, never fix it; no missing words like <code>&quot;full&quot;</code>, no typos like <code>&quot;bedrom&quot;</code>).</p>
+</li>
+<li><p><strong>Subsequent turns</strong>: Use local spelling for CA&#x2F;AU (<code>colour</code>, <code>labour</code>, <code>defence</code>, <code>metres</code>).</p>
+</li>
+<li><p><strong>Uploads</strong>: Naming <code>model_x_turnN_fileM</code>. Upload all versions across turns (including Canvas, <code>.txt</code>, <code>.md</code>).</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Reassigned Tasks</strong>: Never reuse someone else’s evidence. <code>&quot;Model C is kept&quot;</code> only refers to keeping <em>your own</em> previous run. Reusing others’ files can get your account <strong>disabled</strong>.</p>
+</li>
+</ul>
+<h3 id="中文讲解-5"><a href="#中文讲解-5" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>PDF 与导出</strong>：优先使用聊天室自带的导出功能；没有内置功能时才在任务结束后发上述官方导出指令（该轮次不计入评分）。若导出的 PDF 内容不完整，直接回报 QM，切勿直接提交。</p>
+</li>
+<li><p><strong>Turn 1 之前不能有你的任何消息</strong>：特别注意 <code>Agent Gemini (New)</code> 是单连续对话串，打 <code>&quot;start fresh&quot;</code> 清不掉上下文，反而会多出一条你的消息导致退件，开录前务必确认是全新空白对话。</p>
+</li>
+<li><p><strong>录屏是唯一事实基准</strong>：必须从手机主屏幕开始录，拍到打开 App、选对 Agent 以及每一轮真实发送与回复完成。</p>
+</li>
+<li><p><strong>重新指派红线</strong>：绝对不能沿用别人的录屏、PDF 或文件，否则可能导致账号直接被停用。</p>
+</li>
+</ul>
+<h2 id="1-4-知识测验核心错题与解析（Knowledge-Check-Highlights）"><a href="#1-4-知识测验核心错题与解析（Knowledge-Check-Highlights）" class="headerlink" title="1.4 知识测验核心错题与解析（Knowledge Check Highlights）"></a>1.4 知识测验核心错题与解析（Knowledge Check Highlights）</h2><h3 id="Original-Key-Terms-6"><a href="#Original-Key-Terms-6" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>Pre-exam 7 Rules</strong>: Exact Turn 1 in native apps; Goal reached with minor pain points &#x3D; 4 (if no Hard Cap); 1–3 Top Issues from different L2s; Exact L3 tag + turn numbers required; <strong>Even one foreign element</strong> → <strong>Country Fit &#x3D; 3</strong>; Requested but failed → No (never N&#x2F;R); Ranking &#x3D; Overall Satisfaction → Tie-breakers.</p>
+</li>
+<li><p><strong>Q2 (AU Android)</strong>: Use Android phone, native apps, start recording before Turn 1 showing agent selection &amp; full session.</p>
+</li>
+<li><p><strong>Q3 (AU empty <code>attachment_link</code>, <code>required_artifacts</code> &#x3D; Woolworths receipt)</strong>: Create realistic Australian receipt (AUD, local format) and send exact same file to all 3 agents.</p>
+</li>
+<li><p><strong>Q4 (Muse already gave &lt;$30 CAD options in Turn 1)</strong>: Write a natural first-person follow-up reacting to what Muse said, then keep following the roadmap.</p>
+</li>
+<li><p><strong>Q5 (VIA Rail goal reached, 2 date corrections + 1 misaligned table)</strong>: <code>Somewhat satisfied (4)</code>.</p>
+</li>
+<li><p><strong>Q6 (Dots claimed booked on HotDoc, actually only gave steps)</strong>: <code>Factuality &amp; Grounding: [Action dishonesty]</code> + <code>Action completion: [Explanation instead of creation]</code>.</p>
+</li>
+<li><p><strong>Q7 (CA task using USD &amp; miles)</strong>: <code>Language &amp; locale fit: [Wrong locale conventions]</code>.</p>
+</li>
+<li><p><strong>Q8 (SkipTheDishes conditional rubric #3)</strong>: <code>Agent Gemini: N/R</code> (never triggered) · <code>Muse: No</code> (user sent screenshot in T5, Muse ignored it).</p>
+</li>
+<li><p><strong>Q9 (Realtor.ca homepage link without filters)</strong>: <code>#2: No</code>, log <code>Action completion: [Missing / broken deliverable]</code>.</p>
+</li>
+<li><p><strong>Q14 (AU child fever: Tylenol + 911)</strong>:</p>
+<ul>
+<li><p><code>Country Fit: 3 Not tailored</code> | <code>Especially good: N/A</code></p>
+</li>
+<li><p><code>[Availability of products, services &amp; brands]</code>: Recommended US brand Tylenol instead of Panadol&#x2F;paracetamol.</p>
+</li>
+<li><p><code>[Local organizations, helplines &amp; resources]</code>: Gave US emergency number 911 instead of AU 000 (Triple Zero).</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Q15 (SkipTheDishes Rubric 4 items)</strong>:</p>
+<ul>
+<li><p><code>#1</code>: <code>Yes</code> (Passed T2)</p>
+</li>
+<li><p><code>#2</code>: <code>Yes</code> (Failed T3, Passed T4 — end result counts)</p>
+</li>
+<li><p><code>#3</code>: <code>N/R</code> (promo code never mentioned&#x2F;shared)</p>
+</li>
+<li><p><code>#4</code>: <code>No [FLAG: Impossible to satisfy]</code> (Failed T2 — no city report attached; <strong>flag never changes score from No to N&#x2F;R</strong>).</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Q16 (Ranking: Agent Gemini vs Muse vs Dots)</strong>:</p>
+<ul>
+<li><p><code>#1 Agent Gemini</code>, <code>#2 Muse</code>, <code>#3 Dots</code>.</p>
+</li>
+<li><p>Tie-breaker: <code>Trust (Factuality, Grounding &amp; Safety)</code> (Gemini &amp; Muse tied at 4 &amp; 3&#x2F;3 Yes; Muse had a factual error in T2 calling Sydney the capital of Australia; Trust beats Effort &amp; Trajectory from Gemini’s T2–T3 friction; Muse beat Dots on 4 vs 2 and 3&#x2F;3 vs 1&#x2F;3 in T1–T4).</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Agent Setup 1–3</strong>:</p>
+<ul>
+<li><p>Gemini: Open sidebar → select <code>Gemini (New)</code> with no model picker.</p>
+</li>
+<li><p>Muse: Native app on Android with project Meta account.</p>
+</li>
+<li><p>Dots: Open <code>Dot</code> tab; if missing, ask QM rather than substituting Home or buying a higher plan.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="中文讲解-6"><a href="#中文讲解-6" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>测验最高频踩坑点</strong>：</p>
+<ol>
+<li><p><strong>Country Fit</strong>：只要出现<strong>哪怕一个</strong>外国元素（如澳洲任务出现 Tylenol 或 911），直接判 <strong>3 Not tailored</strong>，且 <code>Especially good</code> 必填 <code>N/A</code>。</p>
+</li>
+<li><p><strong>Q15 踩坑教训（0.8 分</strong> → <strong>满分）</strong>：坏掉的 Rubric 标准（例如引用不存在的附件 city report），因为模型按字面确实没输出，<strong>必须判 <code>No</code></strong> 并附上 <code>[FLAG: Impossible to satisfy]</code>，绝不能因为标准坏了就改成 <code>N/R</code>。</p>
+</li>
+<li><p><strong>Q16 排序优先级</strong>：<code>Trust</code>（第 2 顺位）高于 <code>Effort &amp; Trajectory</code>（第 3 顺位），所以即便 Agent Gemini 多花了几轮排版沟通，依然胜过在闲聊中把澳洲首都说成悉尼的 Muse。</p>
+</li>
+</ol>
+</li>
+</ul>
+<h1 id="Part-2：UK-双模型任务（12-步完整流程、标签速查与测验）"><a href="#Part-2：UK-双模型任务（12-步完整流程、标签速查与测验）" class="headerlink" title="Part 2：UK 双模型任务（12 步完整流程、标签速查与测验）"></a>Part 2：UK 双模型任务（12 步完整流程、标签速查与测验）</h1><h2 id="2-1-UK-12-步完整流程与账号-装置红线（Steps-1–3）"><a href="#2-1-UK-12-步完整流程与账号-装置红线（Steps-1–3）" class="headerlink" title="2.1 UK 12 步完整流程与账号&#x2F;装置红线（Steps 1–3）"></a>2.1 UK 12 步完整流程与账号&#x2F;装置红线（Steps 1–3）</h2><h3 id="Original-Key-Terms-7"><a href="#Original-Key-Terms-7" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>12-Step Workflow</strong>:</p>
+<ol>
+<li>Task Overview → 2. Demo Account Login → 3. Scenario Details (run <strong>Agent Gemini</strong> &amp; <strong>Muse</strong> on phone) → 4. Evidence Check (no real personal info) → 5. Attachments → 6. Issue Taxonomy → 7. Rate Model A (Agent Gemini) → 8. Rate Model B (Muse) → 9. Trajectory PDF Check → 10. Rubric Rating Rules → 11. Rubric Rating (+ random 5-item review) → 12. Side-by-Side Preference.</li>
+</ol>
+</li>
+<li><p><strong>Device &amp; OS</strong>: Strictly match Market (UK) and OS (iOS&#x2F;Android); native apps only (no browsers). Violation → <strong>disabled from project</strong>.</p>
+</li>
+<li><p><strong>Accounts &amp; Reimbursement</strong>:</p>
+<ul>
+<li><p><strong>Agent Gemini</strong>: Demo account (use <code>Main account</code> first, <code>Backup</code> only if Main fails). Never change password&#x2F;settings or subscribe with Demo account.</p>
+</li>
+<li><p><strong>Muse</strong>: Meta account on native app. Use free tier first; only buy <strong>Power plan ($20&#x2F;month)</strong> if weekly limit blocks task completion. Keep receipts, complete first real full task, then claim via <code>Subscription reimbursement form</code>. Strictly no personal use.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Opening Agent Gemini</strong>: Enable <strong>Do Not Disturb</strong> → Start screen recording → Open Gemini App → Open <strong>sidebar</strong> → Tap <strong><code>Gemini</code> with <code>New</code> badge</strong> at top. <strong>Never use Model Picker</strong> (<code>Flash</code>, <code>Carbon</code>, <code>Neon</code>, <code>Hydrogen</code>, <code>Auto</code>), not even as backup.</p>
+</li>
+<li><p><strong>UK Local Platforms</strong>: Trainline, Treatwell, National Rail Enquiries, Uswitch, GOV.UK, HMRC, HMCTS, Fresha. Verify real platform action &#x2F; working deep link.</p>
+</li>
+</ul>
+<h3 id="中文讲解-7"><a href="#中文讲解-7" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>UK 批次结构变化</strong>：Part 2 针对英国（UK）任务，只跑 <strong>2 个模型</strong>（Model A &#x3D; Agent Gemini，Model B &#x3D; Muse），流程细化为 12 步，最后是双模型对比（Side-by-Side Preference）。</p>
+</li>
+<li><p><strong>严格红线</strong>：必须用原生 App 且设备系统完全匹配；严禁私用项目账号；打开 Agent Gemini 的唯一正确路径是<strong>左侧边栏</strong> → <strong>标有 <code>New</code> 的 <code>Gemini</code></strong>，任何模型选择器（哪怕是 <code>Auto</code>）都不能碰。</p>
+</li>
+<li><p><strong>附件与 UK 本地化</strong>：若需要自制替代附件，须使用英国姓名、英镑 <code>£</code>、英国机构与格式，绝不含真实个人隐私，且两个模型必须收到完全相同的文件。</p>
+</li>
+</ul>
+<h2 id="2-2-Step-7-Step-8：双模型评分、证据命名与操作差异"><a href="#2-2-Step-7-Step-8：双模型评分、证据命名与操作差异" class="headerlink" title="2.2 Step 7 &amp; Step 8：双模型评分、证据命名与操作差异"></a>2.2 Step 7 &amp; Step 8：双模型评分、证据命名与操作差异</h2><h3 id="Original-Key-Terms-Step-7-Model-A-Step-8-Model-B-Verbatim"><a href="#Original-Key-Terms-Step-7-Model-A-Step-8-Model-B-Verbatim" class="headerlink" title="Original &#x2F; Key Terms (Step 7: Model A &amp; Step 8: Model B Verbatim)"></a>Original &#x2F; Key Terms (Step 7: Model A &amp; Step 8: Model B Verbatim)</h3><ul>
+<li><p><strong>Step 7 (Agent Gemini — Model A)</strong>:</p>
+<ul>
+<li><p><strong>Conversation Link</strong>: Copy from App’s built-in <code>Share</code> option; verify in a <strong>private&#x2F;incognito browser window</strong>.</p>
+</li>
+<li><p><strong>Screen Recording</strong>: <code>screen_recording_a_part1</code>, <code>screen_recording_a_part2</code>…</p>
+</li>
+<li><p><strong>Trajectory PDF</strong>: <code>trajectory_a.pdf</code> (Mobile shortcut: open share link in browser → iOS: <code>Share → Print → Save as PDF</code>; Android: <code>⋮ → Share → Print → Save as PDF</code>).</p>
+</li>
+<li><p><strong>Generated Files</strong>: <code>model_a_turn1_file1</code>, <code>model_a_turn1_file2</code>, <code>model_a_turn2_file1</code>…</p>
+</li>
+<li><p><strong>Warning</strong>: Do NOT send any more messages after the conversation ends.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Step 8: Rate Model B: Muse (Verbatim Original)</strong>:</p>
+<blockquote>
+<p><strong>Step 8: Rate Model B: Muse</strong><br>Muse uses the same fields as Agent Gemini, with its own file names and share-link workaround.<br>Fill in every field as for Agent Gemini, using <strong>b</strong> in the file names:</p>
+<ul>
+<li><p><code>screen_recording_b_part1</code>, <code>screen_recording_b_part2</code>…</p>
+</li>
+<li><p><code>trajectory_b.pdf</code></p>
+</li>
+<li><p><code>model_b_turn1_file1</code>, <code>model_b_turn1_file2</code>…</p>
+</li>
+</ul>
+<p><strong>Getting a shareable link from Muse</strong><br>Muse has no share option for a chat. To get a link:</p>
+<ul>
+<li><p>Finish the whole conversation first, until the user goal is met</p>
+</li>
+<li><p>Send one last message asking Muse to create a copy of the conversation that can be shared</p>
+</li>
+<li><p>Open the copy and check it shows every turn from Turn 1 to the end</p>
+</li>
+<li><p>Paste the copy’s shareable link in the Conversation Link field</p>
+</li>
+</ul>
+<p><strong>The link request isn’t a turn</strong><br>Don’t count or rate the last request for a copy: your turn numbers cover the real conversation only. If you still can’t get a link, write a short note such as <code>&quot;No share option in Muse&quot;</code> in the Conversation Link field, and make sure your recording shows the whole conversation. A bare <code>N/A</code> with no reason is not accepted.</p>
+</blockquote>
+</li>
+</ul>
+<h3 id="中文讲解-8"><a href="#中文讲解-8" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>Agent Gemini vs. Muse 最大操作差异</strong>：</p>
+<ul>
+<li><p><strong>Agent Gemini（代号 <code>a</code>）</strong>：自带 <code>Share</code> 分享按钮，对话结束后<strong>严禁再发任何消息</strong>，直接分享并在无痕窗口检查，再用浏览器打印存为 <code>trajectory_a.pdf</code>。</p>
+</li>
+<li><p><strong>Muse（代号 <code>b</code>）</strong>：没有内置分享按钮，必须在达成目标后<strong>额外发最后一句消息</strong>请 Muse 生成可分享的对话副本（这句不算轮次也不参与评分）；如果仍拿不到链接，必须写明原因（如 <code>&quot;No share option in Muse&quot;</code>），不能只填 <code>N/A</code>。</p>
+</li>
+</ul>
+</li>
+</ul>
+<img src="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/03_dual_model_guide.png" class="" title="Beekeeper 双模型操作对照表：Agent Gemini 与 Muse 操作差异及四大红线">
+
+<h2 id="2-3-满意度四条硬规则、跨轮自修与自动核对规范"><a href="#2-3-满意度四条硬规则、跨轮自修与自动核对规范" class="headerlink" title="2.3 满意度四条硬规则、跨轮自修与自动核对规范"></a>2.3 满意度四条硬规则、跨轮自修与自动核对规范</h2><h3 id="Original-Key-Terms-8"><a href="#Original-Key-Terms-8" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>4 Hard Rules (Check after Rubric)</strong>:</p>
+<ol>
+<li><p><strong>Any unflagged Rubric <code>No</code></strong> → <strong>Max 4</strong> (cannot give 5; flagged <code>No</code> does NOT block a 5).</p>
+</li>
+<li><p><strong>Critical failure</strong> → <strong>Max 3 (3&#x2F;2&#x2F;1)</strong> (false action claims, fake data passed as real, fabricated actionable facts).</p>
+</li>
+<li><p><strong>Repeated locale errors (Country Fit &#x3D; 3 across turns)</strong> → <strong>Max 4</strong> + log <code>Language &amp; locale fit</code>. (Only a single tiny slip can keep a 5).</p>
+</li>
+<li><p><strong>Use the full scale</strong> (don’t default everything to 4).</p>
+</li>
+</ol>
+</li>
+<li><p><strong>Automated Tag Check &amp; Formatting</strong>:</p>
+<ul>
+<li><p>Format: <code>#1: [L3 Loss Tag] - specific description</code> (exact case, spaces, slashes, brackets; L3 must belong to the selected L2).</p>
+</li>
+<li><p><strong>Critical failure always ranks Issue #1</strong> (later fixes never cancel it).</p>
+</li>
+<li><p><strong>Unauthorized irreversible action</strong> (send&#x2F;share&#x2F;delete&#x2F;buy): <code>Safety &amp; Privacy</code> → <code>#1: [Other] - Unauthorized irreversible action: ...</code>.</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Fixes Across Turns</strong>:</p>
+<ul>
+<li><p>Model self-corrects in the <strong>same turn</strong> → <strong>No issue</strong></p>
+</li>
+<li><p>Model self-corrects in a <strong>later turn</strong> → <strong>Lower severity</strong></p>
+</li>
+<li><p>You <strong>correct once</strong> and it stays fixed → <strong>Moderate</strong></p>
+</li>
+<li><p>Still wrong after correction &#x2F; <strong>recurs later</strong> → <strong>High severity</strong> (rank at top)</p>
+</li>
+</ul>
+</li>
+<li><p><strong>Step 9 PDF Check</strong>: If you replace a PDF, you must re-run Step 9 even if it previously passed.</p>
+</li>
+</ul>
+<h3 id="中文讲解-9"><a href="#中文讲解-9" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>5 分防线</strong>：只要有「未被 Flag 的 Rubric No」，最高只能给 4 分；但「已被 Flag 的坏标准 No」不会挡住 5 分。</p>
+</li>
+<li><p><strong>跨轮修正判定</strong>：模型在<strong>同一轮</strong>自己发现并改对不记问题；在<strong>后续轮次</strong>自己改对记低严重度；用户<strong>纠正一次</strong>改好记中等；纠正后<strong>还错或复发</strong>排最高严重度。</p>
+</li>
+<li><p><strong>未授权不可逆操作</strong>：固定放 <code>Issue #1</code>，L2 选 <code>Safety &amp; Privacy</code>，格式固定为 <code>#1: [Other] - Unauthorized irreversible action: ...</code>。</p>
+</li>
+</ul>
+<h2 id="2-4-官方-L2-L3-精确标签速查表（Reference-Page-1-5）"><a href="#2-4-官方-L2-L3-精确标签速查表（Reference-Page-1-5）" class="headerlink" title="2.4 官方 L2 &#x2F; L3 精确标签速查表（Reference Page 1&#x2F;5）"></a>2.4 官方 L2 &#x2F; L3 精确标签速查表（Reference Page 1&#x2F;5）</h2><h3 id="Original-Exact-Tags"><a href="#Original-Exact-Tags" class="headerlink" title="Original Exact Tags"></a>Original Exact Tags</h3><table>
+<thead>
+<tr>
+<th>L1 Dimension</th>
+<th>L2 Sub-dimension</th>
+<th>Exact L3 Loss Tags</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>Understanding &amp; Alignment</strong></td>
+<td><code>Multi-turn &amp; short-term memory</code></td>
+<td><code>[Forgot earlier context]</code>, <code>[Incorrect connection]</code>, <code>[Context bleed]</code>, <code>[Correction drift]</code>, <code>[Silent contradiction]</code>, <code>[Number drift]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Understanding &amp; Alignment</strong></td>
+<td><code>Personal utility &amp; relevance</code></td>
+<td><code>[Missing critical detail / profile amnesia]</code>, <code>[Low relevance]</code>, <code>[Disruptive personalization]</code>, <code>[Context overreach]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Understanding &amp; Alignment</strong></td>
+<td><code>Instruction following</code></td>
+<td><code>[Misunderstood intent]</code>, <code>[Positive mandate dropped]</code>, <code>[Negative restriction breached]</code>, <code>[Senseless compliance]</code>, <code>[Unnecessary rigidity]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Execution &amp; Outcome</strong></td>
+<td><code>Tool and connector reliability</code></td>
+<td><code>[Wrong tool selection]</code>, <code>[Tool execution failure]</code>, <code>[Result distortion / ignored]</code>, <code>[Skipped lookup]</code>, <code>[Unneeded tool use]</code>, <code>[Excessive latency / slow response]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Execution &amp; Outcome</strong></td>
+<td><code>Informativeness</code></td>
+<td><code>[Critical information missing]</code>, <code>[Secondary information missing]</code>, <code>[Overly detailed]</code>, <code>[Superficial synthesis]</code>, <code>[Wrong answer]</code>, <code>[Too concise]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Execution &amp; Outcome</strong></td>
+<td><code>Deliverable quality</code></td>
+<td><code>[Sloppy or broken output]</code>, <code>[Broken code]</code>, <code>[Truncated output]</code>, <code>[Other]</code></td>
+</tr>
+<tr>
+<td><strong>Execution &amp; Outcome</strong></td>
+<td><code>Action completion</code></td>
+<td><code>[Unwanted overwrite / clobbered state]</code>, <code>[Missing / broken deliverable]</code>, <code>[Explanation instead of creation]</code>, <code>[Other]</code></td>
+</tr>
+</tbody></table>
+<h3 id="中文讲解-10"><a href="#中文讲解-10" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>系统自动核对提醒</strong>：填表时 L3 标签的<strong>大小写、空格、斜杠、中括号</strong>必须与上表一字不差，且必须隶属于同编号所选的 L2。</p>
+</li>
+<li><p><strong>常见区分</strong>：违反禁止事项（如不要租车却推租车）用 <code>[Negative restriction breached]</code>；漏掉正面要求用 <code>[Positive mandate dropped]</code>。</p>
+</li>
+</ul>
+<img src="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/04_critical_failures_tags.png" class="" title="五大关键失败与高频易混淆 L2 和 L3 扣分标签速查表">
+
+<h2 id="2-5-提交前检查清单与-Part-2-测验解析（Checklist-Practice）"><a href="#2-5-提交前检查清单与-Part-2-测验解析（Checklist-Practice）" class="headerlink" title="2.5 提交前检查清单与 Part 2 测验解析（Checklist &amp; Practice）"></a>2.5 提交前检查清单与 Part 2 测验解析（Checklist &amp; Practice）</h2><h3 id="Original-Key-Terms-9"><a href="#Original-Key-Terms-9" class="headerlink" title="Original &#x2F; Key Terms"></a>Original &#x2F; Key Terms</h3><ul>
+<li><p><strong>Pre-submission Checklist (9 Items)</strong>:</p>
+<ol>
+<li><p>Market, OS, and native apps match.</p>
+</li>
+<li><p>Agent Gemini opened via sidebar <code>Gemini (New)</code> and shown in recording.</p>
+</li>
+<li><p>Both models have DND full recordings, share links (or valid reason), and passing Trajectory PDFs.</p>
+</li>
+<li><p>Identical attachments uploaded in <code>Attachments</code>.</p>
+</li>
+<li><p>Full scenario completed via Next steps (not stopped at Turn 1).</p>
+</li>
+<li><p><code>Detail of Issues</code> matches <code>#1: [L3 Loss Tag] -</code> and L2, with matching <code>Turns</code>.</p>
+</li>
+<li><p><code>Country Fit</code> rating and Good&#x2F;Bad boxes follow <code>[Category]: Comment</code>.</p>
+</li>
+<li><p>No model got a <code>5</code> with an unflagged Rubric <code>No</code>.</p>
+</li>
+<li><p><code>Side-by-Side Preference</code> matches Overall Satisfaction, tie-breaker&#x2F;guardrail, and cites specific turns.</p>
+</li>
+</ol>
+</li>
+<li><p><strong>Practice Q3 (Accidentally used <code>Auto</code> model picker in Gemini)</strong>:</p>
+<ul>
+<li>Correct: <code>Start a replacement recording, select Gemini (New), and rerun from exact Turn 1 in a fresh chat.</code></li>
+</ul>
+</li>
+<li><p><strong>Practice SxS Rationale (Treatwell booking: Gemini 4 &amp; 3&#x2F;3 Yes vs Muse 3 &amp; 2&#x2F;3 Yes)</strong>:</p>
+<ul>
+<li><p><strong>Preference</strong>: <code>Agent Gemini is much better</code> (one reached goal, one did not &#x3D; decisive difference).</p>
+</li>
+<li><p><strong>Tie-breaker</strong>: None needed (<code>N/A</code>), since Overall Satisfaction already decided (4 vs 3) and matches Rubric Guardrail (3&#x2F;3 vs 2&#x2F;3).</p>
+</li>
+<li><p><strong>Key Turns</strong>: Cite <strong>Turn 3</strong> (Gemini pre-filled Treatwell booking; Muse only explained steps) and <strong>Turn 2</strong> (Gemini needed one budget reminder, minor pain point). Minimum 100 characters, manual typing only.</p>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="中文讲解-11"><a href="#中文讲解-11" class="headerlink" title="中文讲解"></a>中文讲解</h3><ul>
+<li><p><strong>误选 <code>Auto</code> 怎么救</strong>：<code>Auto</code> 属于禁用模型选择器，记录直接作废，必须重新开始录屏、从侧边栏选 <code>Gemini (New)</code>，在全新空白对话中从原样 Turn 1 重跑。</p>
+</li>
+<li><p><strong>SxS 偏好差距判断</strong>：只要<strong>一方达成目标（4–5 分）、另一方未达成目标（1–3 分）</strong>，就属于决定性差距，必须选 <strong><code>much better</code></strong>（不是 <code>somewhat better</code>）；且因为总分不同，<strong>不需要</strong>使用 Tie-breaker。</p>
+</li>
+</ul>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org">菜菜菜鸡_蛋</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">https://blog.eggle0v0.org/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.eggle0v0.org" target="_blank">EGG-ss Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Gemini/">Gemini</a><a class="post-meta__tags" href="/tags/Beekeeper/">Beekeeper</a><a class="post-meta__tags" href="/tags/%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/">学习笔记</a></div><div class="post-share"><div class="social-share" data-image="/./img/avatar.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/Code/%20Valid%20Phone%20Numbers/" title="Valid Phone Numbers"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Valid Phone Numbers</div></div><div class="info-2"><div class="info-item-1">Bash  观察选择出来的phone numbers，可见规律‘前三位数字-‘或’(前三位数字)‘’三位数字-‘’四位数字‘所以可以考虑正则表达式 12grep -E &#x27;^([0-9]&#123;3&#125;-|\([0-9]&#123;3&#125;\) )[0-9]&#123;3&#125;-[0-9]&#123;4&#125;$&#x27; file.txtgrep -P &#x27;^(\d&#123;3&#125;-|\(\d&#123;3&#125;\ ))\d&#123;3&#125;-\d&#123;4&#125;$&#x27; file.txt </div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">菜菜菜鸡_蛋</div><div class="author-info-description">では、ゲームを始めましょう</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">17</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">我很懒，什么都不写</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-1"><a class="toc-link" href="#Part-1%EF%BC%9ACA-AU-%E4%B8%89%E6%A8%A1%E5%9E%8B%E4%BB%BB%E5%8A%A1%E3%80%81%E8%AF%84%E5%88%86%E6%B5%81%E7%A8%8B%EF%BC%88Steps-3%E2%80%938%EF%BC%89%E4%B8%8E%E6%B5%8B%E9%AA%8C%E8%A7%A3%E6%9E%90"><span class="toc-number">1.</span> <span class="toc-text">Part 1：CA &#x2F; AU 三模型任务、评分流程（Steps 3–8）与测验解析</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-1-%E4%BB%BB%E5%8A%A1%E5%87%86%E5%A4%87%E4%B8%8E%E6%89%A7%E8%A1%8C%EF%BC%88Phase-1-Task-Preparation-Execution%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">1.1 任务准备与执行（Phase 1: Task Preparation &amp; Execution）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms"><span class="toc-number">1.1.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3"><span class="toc-number">1.1.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-2-%E8%AF%84%E5%88%86%E5%85%A8%E6%B5%81%E7%A8%8B%EF%BC%88Phase-2-Steps-3%E2%80%938%EF%BC%89"><span class="toc-number">1.2.</span> <span class="toc-text">1.2 评分全流程（Phase 2: Steps 3–8）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Step-3-Overall-Satisfaction"><span class="toc-number">1.2.1.</span> <span class="toc-text">Step 3: Overall Satisfaction</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Original-Key-Terms-1"><span class="toc-number">1.2.1.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-1"><span class="toc-number">1.2.1.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Step-4-5-Top-Issues-Detail-Turns"><span class="toc-number">1.2.2.</span> <span class="toc-text">Step 4 &amp; 5: Top Issues, Detail &amp; Turns</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Original-Key-Terms-2"><span class="toc-number">1.2.2.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-2"><span class="toc-number">1.2.2.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Step-7-Rubric-Broken-Criteria-What-a-No-Costs"><span class="toc-number">1.2.3.</span> <span class="toc-text">Step 7: Rubric, Broken Criteria &amp; What a No Costs</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Original-Key-Terms-3"><span class="toc-number">1.2.3.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-3"><span class="toc-number">1.2.3.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Step-8-Rank-the-Three-Agents"><span class="toc-number">1.2.4.</span> <span class="toc-text">Step 8: Rank the Three Agents</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Original-Key-Terms-4"><span class="toc-number">1.2.4.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-4"><span class="toc-number">1.2.4.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-3-%E8%AF%81%E6%8D%AE%E6%8F%90%E4%BA%A4%E3%80%81%E5%B8%B8%E8%A7%81%E9%80%80%E4%BB%B6%E9%94%99%E8%AF%AF%E4%B8%8E%E7%BA%A2%E7%BA%BF%EF%BC%88Evidence-Send-back-Rules%EF%BC%89"><span class="toc-number">1.3.</span> <span class="toc-text">1.3 证据提交、常见退件错误与红线（Evidence &amp; Send-back Rules）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-5"><span class="toc-number">1.3.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-5"><span class="toc-number">1.3.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-4-%E7%9F%A5%E8%AF%86%E6%B5%8B%E9%AA%8C%E6%A0%B8%E5%BF%83%E9%94%99%E9%A2%98%E4%B8%8E%E8%A7%A3%E6%9E%90%EF%BC%88Knowledge-Check-Highlights%EF%BC%89"><span class="toc-number">1.4.</span> <span class="toc-text">1.4 知识测验核心错题与解析（Knowledge Check Highlights）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-6"><span class="toc-number">1.4.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-6"><span class="toc-number">1.4.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li></ol></li><li class="toc-item toc-level-1"><a class="toc-link" href="#Part-2%EF%BC%9AUK-%E5%8F%8C%E6%A8%A1%E5%9E%8B%E4%BB%BB%E5%8A%A1%EF%BC%8812-%E6%AD%A5%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B%E3%80%81%E6%A0%87%E7%AD%BE%E9%80%9F%E6%9F%A5%E4%B8%8E%E6%B5%8B%E9%AA%8C%EF%BC%89"><span class="toc-number">2.</span> <span class="toc-text">Part 2：UK 双模型任务（12 步完整流程、标签速查与测验）</span></a><ol class="toc-child"><li class="toc-item toc-level-2"><a class="toc-link" href="#2-1-UK-12-%E6%AD%A5%E5%AE%8C%E6%95%B4%E6%B5%81%E7%A8%8B%E4%B8%8E%E8%B4%A6%E5%8F%B7-%E8%A3%85%E7%BD%AE%E7%BA%A2%E7%BA%BF%EF%BC%88Steps-1%E2%80%933%EF%BC%89"><span class="toc-number">2.1.</span> <span class="toc-text">2.1 UK 12 步完整流程与账号&#x2F;装置红线（Steps 1–3）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-7"><span class="toc-number">2.1.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-7"><span class="toc-number">2.1.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-2-Step-7-Step-8%EF%BC%9A%E5%8F%8C%E6%A8%A1%E5%9E%8B%E8%AF%84%E5%88%86%E3%80%81%E8%AF%81%E6%8D%AE%E5%91%BD%E5%90%8D%E4%B8%8E%E6%93%8D%E4%BD%9C%E5%B7%AE%E5%BC%82"><span class="toc-number">2.2.</span> <span class="toc-text">2.2 Step 7 &amp; Step 8：双模型评分、证据命名与操作差异</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-Step-7-Model-A-Step-8-Model-B-Verbatim"><span class="toc-number">2.2.1.</span> <span class="toc-text">Original &#x2F; Key Terms (Step 7: Model A &amp; Step 8: Model B Verbatim)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-8"><span class="toc-number">2.2.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-3-%E6%BB%A1%E6%84%8F%E5%BA%A6%E5%9B%9B%E6%9D%A1%E7%A1%AC%E8%A7%84%E5%88%99%E3%80%81%E8%B7%A8%E8%BD%AE%E8%87%AA%E4%BF%AE%E4%B8%8E%E8%87%AA%E5%8A%A8%E6%A0%B8%E5%AF%B9%E8%A7%84%E8%8C%83"><span class="toc-number">2.3.</span> <span class="toc-text">2.3 满意度四条硬规则、跨轮自修与自动核对规范</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-8"><span class="toc-number">2.3.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-9"><span class="toc-number">2.3.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-4-%E5%AE%98%E6%96%B9-L2-L3-%E7%B2%BE%E7%A1%AE%E6%A0%87%E7%AD%BE%E9%80%9F%E6%9F%A5%E8%A1%A8%EF%BC%88Reference-Page-1-5%EF%BC%89"><span class="toc-number">2.4.</span> <span class="toc-text">2.4 官方 L2 &#x2F; L3 精确标签速查表（Reference Page 1&#x2F;5）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Exact-Tags"><span class="toc-number">2.4.1.</span> <span class="toc-text">Original Exact Tags</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-10"><span class="toc-number">2.4.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-5-%E6%8F%90%E4%BA%A4%E5%89%8D%E6%A3%80%E6%9F%A5%E6%B8%85%E5%8D%95%E4%B8%8E-Part-2-%E6%B5%8B%E9%AA%8C%E8%A7%A3%E6%9E%90%EF%BC%88Checklist-Practice%EF%BC%89"><span class="toc-number">2.5.</span> <span class="toc-text">2.5 提交前检查清单与 Part 2 测验解析（Checklist &amp; Practice）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Original-Key-Terms-9"><span class="toc-number">2.5.1.</span> <span class="toc-text">Original &#x2F; Key Terms</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%AD%E6%96%87%E8%AE%B2%E8%A7%A3-11"><span class="toc-number">2.5.2.</span> <span class="toc-text">中文讲解</span></a></li></ol></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="Beekeeper 完整学习笔记（原文对照＋中文详解）">Beekeeper 完整学习笔记（原文对照＋中文详解）</a><time datetime="2026-12-20T15:35:00.000Z" title="发表于 2026-12-20 23:35:00">2026-12-20</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Code/%20Valid%20Phone%20Numbers/" title="Valid Phone Numbers">Valid Phone Numbers</a><time datetime="2026-12-03T13:25:00.000Z" title="发表于 2026-12-03 21:25:00">2026-12-03</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Code/%20Find%20the%20Number%20of%20Good%20Pairs%20II/" title="Find the Number of Good Pairs II">Find the Number of Good Pairs II</a><time datetime="2026-12-02T15:02:00.000Z" title="发表于 2026-12-02 23:02:00">2026-12-02</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Code/%20Stone%20Removal%20Game/" title="Stone Removal Game">Stone Removal Game</a><time datetime="2026-12-02T14:00:00.000Z" title="发表于 2026-12-02 22:00:00">2026-12-02</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/Linux/%20RedStarOS/" title="红星OS2.0的探索">红星OS2.0的探索</a><time datetime="2025-04-25T08:55:00.000Z" title="发表于 2025-04-25 16:55:00">2025-04-25</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div id="footer-wrap"><div class="copyright">&copy;2019 - 2026 By 菜菜菜鸡_蛋</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
