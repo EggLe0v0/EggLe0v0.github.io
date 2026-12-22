@@ -1,0 +1,1055 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯 | EGG-ss Blog</title><meta name="author" content="菜菜菜鸡_蛋"><meta name="copyright" content="菜菜菜鸡_蛋"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判">
+<meta property="og:type" content="article">
+<meta property="og:title" content="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯">
+<meta property="og:url" content="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/index.html">
+<meta property="og:site_name" content="EGG-ss Blog">
+<meta property="og:description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.eggle0v0.org/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-21T17:33:00.000Z">
+<meta property="article:modified_time" content="2026-12-22T01:33:46.261Z">
+<meta property="article:author" content="菜菜菜鸡_蛋">
+<meta property="article:tag" content="部署手记">
+<meta property="article:tag" content="DeepSeek Harness">
+<meta property="article:tag" content="Cloudflare Workers">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.eggle0v0.org/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯",
+  "url": "https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/",
+  "image": "https://blog.eggle0v0.org/img/avatar.jpg",
+  "datePublished": "2026-12-21T17:33:00.000Z",
+  "dateModified": "2026-12-22T01:33:46.261Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "菜菜菜鸡_蛋",
+      "url": "https://blog.eggle0v0.org/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/./img/favicon.jpg"><link rel="canonical" href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/mycss.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(./img/bg2.png);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">EGG-ss Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-21T17:33:00.000Z" title="发表于 2026-12-22 01:33:00">2026-12-22</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-22T01:33:46.261Z" title="更新于 2026-12-22 09:33:46">2026-12-22</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%BD%91%E7%BB%9C/">网络</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><blockquote>
+<p><strong>作者声明</strong>：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。</p>
+<p><code>eggle0v0.org</code> 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。</p>
+<p>全文按<strong>最终生效的配置</strong>写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判断当前状态”的对照表。</p>
+<p>第 9 节记录新 Ubuntu 迁移时<strong>不需要 API key</strong> 的环境准备：云端代码编辑环境与 API 代理。</p>
+</blockquote>
+<hr>
+<h2 id="0-最终状态"><a href="#0-最终状态" class="headerlink" title="0. 最终状态"></a>0. 最终状态</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>最终值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>主站</td>
+<td><code>https://eggle0v0.org</code>（Worker <code>eggle0v0-home</code>）</td>
+</tr>
+<tr>
+<td>状态接口</td>
+<td><code>https://eggle0v0.org/api/status</code></td>
+</tr>
+<tr>
+<td>托管形态</td>
+<td><strong>Workers + Static Assets</strong>（一个 Worker 同时给静态页和 API），<strong>不是 Pages</strong></td>
+</tr>
+<tr>
+<td>自动部署</td>
+<td>Workers Builds：push 到 <code>main</code> → <code>npx wrangler deploy</code></td>
+</tr>
+<tr>
+<td>仓库</td>
+<td><code>github.com/EggLe0v0/eggle0v0-home</code>（Public，<code>main</code>）</td>
+</tr>
+<tr>
+<td>域名绑定</td>
+<td>Worker → Domains → <strong>Custom Domain</strong>（根域名，Subdomain 留空）</td>
+</tr>
+<tr>
+<td>运行时密钥</td>
+<td><code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>、<code>DSH_PROBE_COOKIE</code></td>
+</tr>
+<tr>
+<td>子域 1</td>
+<td><code>https://blog.eggle0v0.org</code>（GitHub Pages，见第 01 篇）</td>
+</tr>
+<tr>
+<td>子域 2</td>
+<td><code>https://dsh.eggle0v0.org</code>（隧道 + Caddy + DSH，见第 03 篇）</td>
+</tr>
+<tr>
+<td>刷新</td>
+<td>前端每 60 秒；服务端每站 6 秒超时</td>
+</tr>
+<tr>
+<td>Cron</td>
+<td><strong>无</strong>（只在有人打开页面时探测，不存历史）</td>
+</tr>
+</tbody></table>
+<h3 id="当前状态怎么判断"><a href="#当前状态怎么判断" class="headerlink" title="当前状态怎么判断"></a>当前状态怎么判断</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -s https://eggle0v0.org/api/status</span><br><span class="line"><span class="comment"># &#123;&quot;checkedAt&quot;:&quot;...&quot;,&quot;results&quot;:[&#123;&quot;id&quot;:&quot;blog&quot;,&quot;ok&quot;:true,&quot;status&quot;:200,&quot;ms&quot;:..,</span></span><br><span class="line"><span class="comment">#   &quot;error&quot;:null&#125;,&#123;&quot;id&quot;:&quot;DSH&quot;,&quot;ok&quot;:true,&quot;status&quot;:404,&quot;ms&quot;:..,&quot;error&quot;:null&#125;]&#125;</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>返回</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>两个 <code>ok:true</code></td>
+<td>✅ 两个子域都通，主页应该双绿</td>
+</tr>
+<tr>
+<td><code>DSH</code> <code>ok:false</code> + <code>restricted:true</code></td>
+<td>🟡 DSH 在跑但只允许本机（未带 <code>--trusted-host</code>）</td>
+</tr>
+<tr>
+<td><code>error</code> 是 <code>access-*</code></td>
+<td>🔴 探测没过 Cloudflare Access</td>
+</tr>
+<tr>
+<td><code>error</code> 是 <code>probe-*</code></td>
+<td>🔴 探测没过 Caddy 的 Basic Auth</td>
+</tr>
+<tr>
+<td><code>502</code> &#x2F; <code>unreachable</code></td>
+<td>🔴 DSH 或隧道挂了</td>
+</tr>
+<tr>
+<td>整个接口报错</td>
+<td>主页 Worker 本身有问题，查部署</td>
+</tr>
+</tbody></table>
+<p>部署当天实测（2026-11-15 凌晨，供日后对照）：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>当时结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>https://eggle0v0.org/</code></td>
+<td><code>200</code>，静态资源 MIME 正确</td>
+</tr>
+<tr>
+<td><code>/api/status</code></td>
+<td><code>blog: 200 / ok</code>、<code>DSH: 404 / ok</code>（绿）</td>
+</tr>
+<tr>
+<td>DSH 探测路径</td>
+<td><code>/api/remote.mux</code>（普通 GET 返回 404 属正常）</td>
+</tr>
+<tr>
+<td>线上 commit</td>
+<td><code>befd928</code>（自动部署成功）</td>
+</tr>
+<tr>
+<td>运行时 secret</td>
+<td><code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>、<code>DSH_PROBE_COOKIE</code></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-架构"><a href="#1-架构" class="headerlink" title="1. 架构"></a>1. 架构</h2><h3 id="1-1-请求链路"><a href="#1-1-请求链路" class="headerlink" title="1.1 请求链路"></a>1.1 请求链路</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">浏览器 → https://eggle0v0.org               Worker「eggle0v0-home」</span><br><span class="line">            ├─ /            → ASSETS（public/index.html + assets/*）</span><br><span class="line">            └─ /api/status  → 并发探测（每站 6s 超时）</span><br><span class="line">                    ├─ GET https://blog.eggle0v0.org            → GitHub Pages</span><br><span class="line">                    └─ GET https://dsh.eggle0v0.org/api/remote.mux</span><br><span class="line">                          → Cloudflare Access（cf-access-client-id/secret）</span><br><span class="line">                          → cloudflared 隧道</span><br><span class="line">                          → Caddy 127.0.0.1:8080（dsh_remember Cookie 放行）</span><br><span class="line">                          → DSH 127.0.0.1:3080（Host 白名单）</span><br></pre></td></tr></table></figure>
+
+<p>关键点：<strong>状态是由服务端算的</strong>。浏览器端跨域探测在 <code>no-cors</code> 下拿不到状态码，任何”绿&#x2F;红”判断都会失真 —— 所以必须有这个 Worker 出口。</p>
+<h3 id="1-2-为什么是-Workers-而不是-Pages"><a href="#1-2-为什么是-Workers-而不是-Pages" class="headerlink" title="1.2 为什么是 Workers 而不是 Pages"></a>1.2 为什么是 Workers 而不是 Pages</h3><p>Pages 用「目录即路由」（<code>functions/api/status.js</code> 自动映射到 <code>/api/status</code>），Workers 用「代码即路由」（自己写 <code>fetch</code> 分支）。本项目最终用 Workers，因为：</p>
+<ul>
+<li>静态资源 + API 放进同一个 Worker，部署单元只有一个；</li>
+<li>Workers Builds 的自动配置不接受「<code>functions/</code> + 根目录静态文件」这种混合结构，会直接报错拒绝部署；</li>
+<li>迁移到 <code>public/</code> + <code>src/index.js</code> 后，Git 流水线不用改。</li>
+</ul>
+<h3 id="1-3-文件结构"><a href="#1-3-文件结构" class="headerlink" title="1.3 文件结构"></a>1.3 文件结构</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">home_page/</span><br><span class="line">├── public/                  ← 静态资源根（Worker assets 目录）</span><br><span class="line">│   ├── index.html           页面骨架（深色极光背景 + 两张玻璃卡片）</span><br><span class="line">│   └── assets/</span><br><span class="line">│       ├── style.css        背景、卡片、状态灯颜色（--ok / --bad / --warn）</span><br><span class="line">│       ├── app.js           渲染、请求 /api/status、60s 轮询、手动刷新</span><br><span class="line">│       └── sites.js         ★ 站点配置：标题 + refreshMs + 两个子域 URL/标记</span><br><span class="line">├── src/</span><br><span class="line">│   └── index.js             Worker 入口：/api/status + env.ASSETS.fetch 兜底</span><br><span class="line">├── wrangler.jsonc</span><br><span class="line">├── README.md</span><br><span class="line">└── .gitignore</span><br></pre></td></tr></table></figure>
+
+<p><code>wrangler.jsonc</code> 全文：</p>
+<figure class="highlight jsonc"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;$schema&quot;</span><span class="punctuation">:</span> <span class="string">&quot;node_modules/wrangler/config-schema.json&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;eggle0v0-home&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;main&quot;</span><span class="punctuation">:</span> <span class="string">&quot;src/index.js&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;compatibility_date&quot;</span><span class="punctuation">:</span> <span class="string">&quot;2026-11-01&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;assets&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">    <span class="attr">&quot;directory&quot;</span><span class="punctuation">:</span> <span class="string">&quot;./public&quot;</span><span class="punctuation">,</span></span><br><span class="line">    <span class="attr">&quot;binding&quot;</span><span class="punctuation">:</span> <span class="string">&quot;ASSETS&quot;</span></span><br><span class="line">  <span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>name</code> 必须等于线上 Worker 名，否则 CI 会部署出第二个 Worker，域名仍指向旧的；</li>
+<li>这里不写任何密钥，三个 secret 用 <code>wrangler secret put</code> 写进运行时。</li>
+</ul>
+<p><img src="/images/02/02-01-repo-tree.png" alt="图 2-1 仓库文件结构"></p>
+<hr>
+<h2 id="2-状态判定规则（核心）"><a href="#2-状态判定规则（核心）" class="headerlink" title="2. 状态判定规则（核心）"></a>2. 状态判定规则（核心）</h2><h3 id="2-1-探测流程"><a href="#2-1-探测流程" class="headerlink" title="2.1 探测流程"></a>2.1 探测流程</h3><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">GET /api/status</span><br><span class="line">  ├─ 非 GET → 405 + allow: GET</span><br><span class="line">  ├─ 对 LINKS 里两个站点并发 probe()</span><br><span class="line">  └─ 返回 &#123;checkedAt, results:[&#123;id, ok, status, ms, error, restricted?&#125;]&#125;</span><br></pre></td></tr></table></figure>
+
+<p>单站探测：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>规则</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>超时</td>
+<td><code>AbortController</code>，6000 ms</td>
+</tr>
+<tr>
+<td>请求头</td>
+<td>固定 UA + <code>cache-control: no-cache</code></td>
+</tr>
+<tr>
+<td>Access</td>
+<td>站点标了 <code>access</code> 且两个 <code>CF_ACCESS_*</code> 都在 → 加 <code>cf-access-client-id</code> &#x2F; <code>cf-access-client-secret</code></td>
+</tr>
+<tr>
+<td>Caddy</td>
+<td>站点标了 <code>probeCookie</code> 且 <code>DSH_PROBE_COOKIE</code> 在 → 加 <code>cookie: dsh_remember=...</code>（整段）</td>
+</tr>
+<tr>
+<td>路径</td>
+<td>有 <code>probePath</code> 用它，否则站点根</td>
+</tr>
+<tr>
+<td>重定向</td>
+<td><strong><code>redirect: &#39;manual&#39;</code>，绝不跟随</strong></td>
+</tr>
+<tr>
+<td>收尾</td>
+<td>只要状态码，响应体 <code>cancel()</code> 掉</td>
+</tr>
+</tbody></table>
+<h3 id="2-2-判定顺序（顺序不能乱）"><a href="#2-2-判定顺序（顺序不能乱）" class="headerlink" title="2.2 判定顺序（顺序不能乱）"></a>2.2 判定顺序（顺序不能乱）</h3><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>条件</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>3xx 且 <code>location</code> 含 <code>cloudflareaccess.com</code></td>
+<td>离线：<code>access-denied</code>（有令牌）&#x2F; <code>access-token-missing</code>（没令牌）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>401 &#x2F; 403 且响应头含 <code>cf-access-domain</code> &#x2F; <code>cf-access-aud</code></td>
+<td>同上（Access 在边缘拒绝）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>www-authenticate</code> 以 <code>Basic</code> 开头，且该站需要 cookie</td>
+<td><code>probe-blocked</code>（配了 cookie）&#x2F; <code>probe-cookie-missing</code>（没配）</td>
+</tr>
+<tr>
+<td>4</td>
+<td>有 <code>probePath</code> 的站，状态 &#x3D; 403</td>
+<td>🟡 <code>restricted: true</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>有 <code>probePath</code> 的站，<code>0 &lt; status &lt; 500</code></td>
+<td>🟢 在线（<strong>404 &#x2F; 401 &#x2F; 2xx 都算</strong>）</td>
+</tr>
+<tr>
+<td>6</td>
+<td>无 <code>probePath</code> 的站（blog）</td>
+<td>在线 &#x3D; <code>status&lt;400</code> 或 <code>401</code> 或 <code>403</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>超时 &#x2F; 其它异常</td>
+<td>离线：<code>timeout</code> &#x2F; <code>unreachable</code></td>
+</tr>
+</tbody></table>
+<p>第 1–3 步是”门”，第 4–6 步是”源站”。<strong>先判门，再判源站</strong>，否则会把登录页的 200、Basic 的 401 误读成源站状态。</p>
+<h3 id="2-3-三态语义"><a href="#2-3-三态语义" class="headerlink" title="2.3 三态语义"></a>2.3 三态语义</h3><table>
+<thead>
+<tr>
+<th>灯</th>
+<th><code>data-state</code></th>
+<th>颜色</th>
+<th>文案</th>
+<th>触发</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>🟢</td>
+<td><code>online</code></td>
+<td><code>--ok: #3ddc97</code></td>
+<td>在线</td>
+<td><code>ok === true</code></td>
+</tr>
+<tr>
+<td>🟡</td>
+<td><code>warn</code></td>
+<td><code>--warn: #f5b544</code></td>
+<td>仅本地</td>
+<td><code>restricted === true</code>（公网被 DSH 拒绝，HTTP 403）</td>
+</tr>
+<tr>
+<td>🔴</td>
+<td><code>offline</code></td>
+<td><code>--bad: #ff6b81</code></td>
+<td>离线 + 原因</td>
+<td><code>ok === false</code> 且非 restricted</td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>checking</code></td>
+<td>灰 + 呼吸动画</td>
+<td>检测中</td>
+<td>首屏 &#x2F; 结果未回</td>
+</tr>
+<tr>
+<td>—</td>
+<td><code>error</code></td>
+<td>红</td>
+<td>检测失败</td>
+<td><code>/api/status</code> 本身失败</td>
+</tr>
+</tbody></table>
+<p><img src="/images/02/02-02-three-states.png" alt="图 2-2 三态对照：在线 &#x2F; 仅本地 &#x2F; 离线"></p>
+<h3 id="2-4-DSH-的各种状态-→-灯"><a href="#2-4-DSH-的各种状态-→-灯" class="headerlink" title="2.4 DSH 的各种状态 → 灯"></a>2.4 DSH 的各种状态 → 灯</h3><table>
+<thead>
+<tr>
+<th>DSH 当前状态</th>
+<th>探测响应</th>
+<th>灯</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dsh-public</code>（带 <code>--trusted-host</code>）</td>
+<td><code>404</code>（普通 GET 打 WebSocket-only 路径）或 <code>401</code></td>
+<td>🟢 在线</td>
+</tr>
+<tr>
+<td><code>pnpm dsh web</code>（<strong>故意不带</strong> <code>--trusted-host</code>）</td>
+<td><code>403</code> + <code>forbidden</code></td>
+<td>🟡 仅本地</td>
+</tr>
+<tr>
+<td>进程停了（Caddy 转发失败）</td>
+<td><code>502</code></td>
+<td>🔴 离线</td>
+</tr>
+<tr>
+<td>隧道挂了</td>
+<td><code>1030</code> &#x2F; <code>unreachable</code></td>
+<td>🔴 离线</td>
+</tr>
+<tr>
+<td>Access 令牌没配</td>
+<td><code>302</code> → <code>cloudflareaccess.com</code></td>
+<td>🔴 离线</td>
+</tr>
+<tr>
+<td>Access 令牌错 &#x2F; 没授权</td>
+<td><code>401</code> + <code>cf-access-*</code></td>
+<td>🔴 离线</td>
+</tr>
+<tr>
+<td>Caddy 的 cookie 没配</td>
+<td><code>401 Basic</code></td>
+<td>🔴 离线</td>
+</tr>
+<tr>
+<td>Caddy 的 cookie 值不对</td>
+<td><code>401 Basic</code></td>
+<td>🔴 离线</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>绿灯时悬浮显示 <code>HTTP 404</code> 是正常的：它代表”普通 GET 打到了只接 WebSocket 的端点”，说明 Host 白名单已放行。</p>
+</blockquote>
+<h3 id="2-5-前端节奏"><a href="#2-5-前端节奏" class="headerlink" title="2.5 前端节奏"></a>2.5 前端节奏</h3><table>
+<thead>
+<tr>
+<th>项</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>轮询</td>
+<td><code>refreshMs = 60_000</code>（<code>sites.js</code>）</td>
+</tr>
+<tr>
+<td>请求超时</td>
+<td><code>9_000</code>（故意大于服务端 6 秒）</td>
+</tr>
+<tr>
+<td>页面隐藏</td>
+<td>暂停轮询（<code>document.hidden</code>）</td>
+</tr>
+<tr>
+<td>切回前台 &#x2F; 网络恢复</td>
+<td>立即重测（<code>visibilitychange</code>、<code>online</code>）</td>
+</tr>
+<tr>
+<td>手动刷新</td>
+<td>右下角按钮（<code>busy</code> 防重入）</td>
+</tr>
+</tbody></table>
+<h3 id="2-6-站点配置（public-assets-sites-js）"><a href="#2-6-站点配置（public-assets-sites-js）" class="headerlink" title="2.6 站点配置（public/assets/sites.js）"></a>2.6 站点配置（<code>public/assets/sites.js</code>）</h3><figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> <span class="variable constant_">SITE</span> = &#123; <span class="attr">title</span>: <span class="string">&#x27;eggle0v0&#x27;</span>, <span class="attr">eyebrow</span>: <span class="string">&#x27;PERSONAL GATEWAY&#x27;</span>,</span><br><span class="line">  <span class="attr">tagline</span>: <span class="string">&quot;Lok&#x27;s personal website&quot;</span>, <span class="attr">refreshMs</span>: <span class="number">60_000</span> &#125;;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> <span class="variable constant_">LINKS</span> = [</span><br><span class="line">  &#123; <span class="attr">id</span>: <span class="string">&#x27;blog&#x27;</span>, <span class="attr">name</span>: <span class="string">&#x27;Blog&#x27;</span>, <span class="attr">url</span>: <span class="string">&#x27;https://blog.eggle0v0.org&#x27;</span>, <span class="attr">desc</span>: <span class="string">&#x27;随缘更新&#x27;</span>,</span><br><span class="line">    <span class="attr">glyph</span>: <span class="string">&#x27;B&#x27;</span>, <span class="attr">accent</span>: <span class="string">&#x27;#7c8cff&#x27;</span> &#125;,</span><br><span class="line">  &#123; <span class="attr">id</span>: <span class="string">&#x27;DSH&#x27;</span>, <span class="attr">name</span>: <span class="string">&#x27;DSH&#x27;</span>, <span class="attr">url</span>: <span class="string">&#x27;https://dsh.eggle0v0.org&#x27;</span>, <span class="attr">desc</span>: <span class="string">&#x27;大肥鱼&#x27;</span>,</span><br><span class="line">    <span class="attr">glyph</span>: <span class="string">&#x27;D&#x27;</span>, <span class="attr">accent</span>: <span class="string">&#x27;#35d6b8&#x27;</span>,</span><br><span class="line">    <span class="attr">access</span>: <span class="literal">true</span>,                      <span class="comment">// 需要 Access 服务令牌</span></span><br><span class="line">    <span class="attr">probeCookie</span>: <span class="literal">true</span>,                 <span class="comment">// 需要 Caddy remember Cookie</span></span><br><span class="line">    <span class="attr">probePath</span>: <span class="string">&#x27;/api/remote.mux&#x27;</span> &#125;,    <span class="comment">// 用来判定「仅本地」</span></span><br><span class="line">];</span><br></pre></td></tr></table></figure>
+
+<p>这个文件被浏览器和 Worker <strong>共用</strong>（两边都 <code>import</code>），改一处两边同时生效 —— 加新入口只改这里。</p>
+<p><img src="/images/02/02-03-homepage.png" alt="图 2-3 主页效果"></p>
+<hr>
+<h2 id="3-步骤"><a href="#3-步骤" class="headerlink" title="3. 步骤"></a>3. 步骤</h2><h3 id="步骤-1｜建仓库并推上去"><a href="#步骤-1｜建仓库并推上去" class="headerlink" title="步骤 1｜建仓库并推上去"></a>步骤 1｜建仓库并推上去</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> /d/code/own_web/home_page</span><br><span class="line">git add .</span><br><span class="line">git status            <span class="comment"># 确认文件已暂存</span></span><br><span class="line">git commit -m <span class="string">&quot;init&quot;</span></span><br><span class="line">git remote add origin git@github.com:eggle0v0/eggle0v0-home.git</span><br><span class="line">git push -u origin main</span><br></pre></td></tr></table></figure>
+
+<p><strong>状态判断</strong></p>
+<table>
+<thead>
+<tr>
+<th>报错</th>
+<th>含义</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src refspec main does not match any</code></td>
+<td>目录里没有文件 → 没有提交</td>
+<td>先放入文件再 <code>add / commit</code></td>
+</tr>
+<tr>
+<td><code>Repository not found</code></td>
+<td>SSH 通但仓库不存在</td>
+<td>github.com&#x2F;new 建 <strong>Public</strong> 仓库，<strong>不要勾</strong> README &#x2F; .gitignore &#x2F; license</td>
+</tr>
+<tr>
+<td><code>Updates were rejected</code></td>
+<td>远程已有提交（勾了 README）</td>
+<td><code>git pull --rebase origin main</code> 后再 push</td>
+</tr>
+</tbody></table>
+<p><img src="/images/02/02-04-github-repo.png" alt="图 2-4 GitHub 仓库首页"></p>
+<hr>
+<h3 id="步骤-2｜确认-Worker-配置"><a href="#步骤-2｜确认-Worker-配置" class="headerlink" title="步骤 2｜确认 Worker 配置"></a>步骤 2｜确认 Worker 配置</h3><p><code>wrangler.jsonc</code> 的 <code>main</code> 指 <code>src/index.js</code>、<code>assets</code> 指 <code>./public</code>、<code>name</code> 是 <code>eggle0v0-home</code>。</p>
+<p>Worker 入口（<code>src/index.js</code> 结尾）：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">default</span> &#123;</span><br><span class="line">  <span class="keyword">async</span> <span class="title function_">fetch</span>(<span class="params">request, env</span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> &#123; pathname &#125; = <span class="keyword">new</span> <span class="title function_">URL</span>(request.<span class="property">url</span>);</span><br><span class="line">    <span class="keyword">if</span> (pathname === <span class="string">&#x27;/api/status&#x27;</span>) &#123;</span><br><span class="line">      <span class="keyword">if</span> (request.<span class="property">method</span> !== <span class="string">&#x27;GET&#x27;</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(<span class="string">&#x27;Method Not Allowed&#x27;</span>, &#123; <span class="attr">status</span>: <span class="number">405</span>, <span class="attr">headers</span>: &#123; <span class="attr">allow</span>: <span class="string">&#x27;GET&#x27;</span> &#125; &#125;);</span><br><span class="line">      &#125;</span><br><span class="line">      <span class="keyword">return</span> <span class="title function_">handleStatus</span>(env);</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">return</span> env.<span class="property">ASSETS</span>.<span class="title function_">fetch</span>(request);</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p><strong>状态判断</strong>（本地起一遍再推）</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> /d/code/own_web/home_page</span><br><span class="line">npx wrangler dev</span><br><span class="line"><span class="comment"># /                  → 200</span></span><br><span class="line"><span class="comment"># /assets/style.css   → 200（MIME 正确）</span></span><br><span class="line"><span class="comment"># /nope               → 404</span></span><br><span class="line"><span class="comment"># POST /api/status    → 405</span></span><br><span class="line"><span class="comment"># GET  /api/status    → JSON</span></span><br></pre></td></tr></table></figure>
+
+<hr>
+<h3 id="步骤-3｜接上-Workers-Builds"><a href="#步骤-3｜接上-Workers-Builds" class="headerlink" title="步骤 3｜接上 Workers Builds"></a>步骤 3｜接上 Workers Builds</h3><p>仓库连 GitHub 之后，push 到 <code>main</code> 会自动 <code>npx wrangler deploy</code>（构建约 1 分钟）。</p>
+<p><strong>状态判断</strong></p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Build 日志最后 <code>Deployed eggle0v0-home</code></td>
+<td>✅ 成功</td>
+</tr>
+<tr>
+<td><code>name</code> 与线上不一致</td>
+<td>部署出了第二个 Worker，域名仍指旧的 → 改 <code>wrangler.jsonc</code></td>
+</tr>
+<tr>
+<td>改了前端但页面没变</td>
+<td>构建没完成，或浏览器缓存 → 等构建完 Ctrl+F5</td>
+</tr>
+</tbody></table>
+<p><img src="/images/02/02-05-builds.png" alt="图 2-5 Workers Builds 成功日志"></p>
+<hr>
+<h3 id="步骤-4｜绑定根域名"><a href="#步骤-4｜绑定根域名" class="headerlink" title="步骤 4｜绑定根域名"></a>步骤 4｜绑定根域名</h3><p>Worker <code>eggle0v0-home</code> → <strong>Domains</strong> → <strong>Add</strong> → <strong>Custom Domain</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Subdomain</td>
+<td><strong>留空</strong>（&#x3D; 根域名 <code>eggle0v0.org</code>）</td>
+</tr>
+<tr>
+<td>Enable for</td>
+<td>Production</td>
+</tr>
+<tr>
+<td>Zone</td>
+<td><code>eggle0v0.org</code></td>
+</tr>
+</tbody></table>
+<p>绑定前，apex 上原有的 <strong>A &#x2F; AAAA &#x2F; CNAME</strong> 必须先删掉（Cloudflare 不允许 Custom Domain 覆盖”外部管理”的记录）；<strong>MX &#x2F; TXT 不动</strong>。同时确认 <strong>Rules → Redirect Rules</strong> 里没有把 apex 跳去别处的规则（例如旧的全域 301 到博客）。</p>
+<p><code>Custom Domain</code> 与 <code>Workers Route</code> 二选一，不要同时绑。</p>
+<p><strong>状态判断</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">dig +short eggle0v0.org</span><br><span class="line"><span class="comment"># 期望返回 Cloudflare 的 IP（104.x / 172.x）</span></span><br><span class="line"></span><br><span class="line">curl -sI https://eggle0v0.org/ | <span class="built_in">head</span> -3</span><br><span class="line"><span class="comment"># 期望 HTTP/2 200</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>结果</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>DNS 返回 <code>104.x</code> &#x2F; <code>172.x</code> + <code>200</code></td>
+<td>✅ 已接管</td>
+</tr>
+<tr>
+<td>报 <code>Hostname ... already has externally managed DNS records</code></td>
+<td>apex 还有旧记录没删</td>
+</tr>
+<tr>
+<td><code>522</code> &#x2F; <code>1016</code></td>
+<td>Worker 没部署成功，或域名还指在别处</td>
+</tr>
+<tr>
+<td><code>301</code> 到别的域名</td>
+<td>还有 Redirect Rule 在生效</td>
+</tr>
+<tr>
+<td>证书 <code>Initializing</code> 很久</td>
+<td>等 1–2 分钟；不行删了重加 Custom Domain</td>
+</tr>
+</tbody></table>
+<p><img src="/images/02/02-06-custom-domain.png" alt="图 2-6 Custom Domain 已激活"></p>
+<p>再确认接口：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -s https://eggle0v0.org/api/status</span><br></pre></td></tr></table></figure>
+
+<p><img src="/images/02/02-07-status-json.png" alt="图 2-7 &#x2F;api&#x2F;status 的 JSON 返回"></p>
+<blockquote>
+<p>📷 <strong>截图要点</strong>：<code>checkedAt</code> + 两个 <code>results</code>，包含 <code>status</code> &#x2F; <code>ms</code> &#x2F; <code>error</code> 字段。</p>
+</blockquote>
+<hr>
+<h3 id="步骤-5｜配置-Access-服务令牌（让探测穿过第一道门）"><a href="#步骤-5｜配置-Access-服务令牌（让探测穿过第一道门）" class="headerlink" title="步骤 5｜配置 Access 服务令牌（让探测穿过第一道门）"></a>步骤 5｜配置 Access 服务令牌（让探测穿过第一道门）</h3><p>DSH 在 Cloudflare Access 后面，未登录会 302 到登录页 —— 探测必须带服务令牌才能看到源站。</p>
+<p><strong>a. 建令牌</strong></p>
+<p>Zero Trust → <strong>Access controls → Service credentials → Service Tokens</strong> → Create Service Token：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name</td>
+<td><code>status-probe</code></td>
+</tr>
+<tr>
+<td>Duration</td>
+<td>按需</td>
+</tr>
+</tbody></table>
+<p>生成后复制 <strong>Client ID</strong>（<code>.access</code> 结尾）和 <strong>Client Secret</strong>（只显示一次）。</p>
+<p><strong>b. 授权到应用</strong></p>
+<p><strong>Access controls → Applications → <code>dsh.eggle0v0.org</code> → Policies → Add a policy</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Action</td>
+<td><strong>Service Auth</strong>（不是 Allow）</td>
+</tr>
+<tr>
+<td>Include</td>
+<td><strong>Service Token</strong> → 选中刚建的令牌</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>在 <code>Access controls → Policies</code> 独立页面建策略不会自动生效，必须回到具体应用的 Policies 里关联。</p>
+</blockquote>
+<p><strong>c. 写进 Worker</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> /d/code/own_web/home_page</span><br><span class="line"></span><br><span class="line"><span class="comment"># 代理环境下用 device 登录，避免本地回调被代理截走</span></span><br><span class="line">npx wrangler@4.162.0 login --device</span><br><span class="line">npx wrangler@4.162.0 <span class="built_in">whoami</span></span><br><span class="line"></span><br><span class="line">npx wrangler@4.162.0 secret put CF_ACCESS_CLIENT_ID     --name eggle0v0-home</span><br><span class="line">npx wrangler@4.162.0 secret put CF_ACCESS_CLIENT_SECRET --name eggle0v0-home</span><br><span class="line">npx wrangler@4.162.0 secret list --name eggle0v0-home</span><br></pre></td></tr></table></figure>
+
+<p><strong>状态判断</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 用令牌直连源站，判断&quot;卡在哪一环&quot;</span></span><br><span class="line">curl -sS -o /dev/null -D - https://dsh.eggle0v0.org/api/remote.mux \</span><br><span class="line">  -H <span class="string">&quot;CF-Access-Client-Id: &lt;Client ID&gt;&quot;</span> \</span><br><span class="line">  -H <span class="string">&quot;CF-Access-Client-Secret: &lt;Client Secret&gt;&quot;</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>响应</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>302</code> → <code>cloudflareaccess.com</code></td>
+<td>Client ID 没被识别（格式不对 &#x2F; 复制不全）</td>
+</tr>
+<tr>
+<td><code>401</code> + 有 <code>cf-access-domain</code> 头</td>
+<td>令牌被 Access 拒绝：策略没授权，或令牌不是同一个</td>
+</tr>
+<tr>
+<td><code>401 Basic</code> &#x2F; <code>403</code> &#x2F; <code>404</code>，<strong>没有</strong> <code>cf-access-*</code> 头</td>
+<td>✅ 已穿过 Access，到源站了</td>
+</tr>
+<tr>
+<td>线上仍是 <code>access-denied</code></td>
+<td>Worker 里存的值和策略里的不是同一个令牌</td>
+</tr>
+</tbody></table>
+<p><img src="/images/02/02-08-access-token.png" alt="图 2-8 Service Token + 策略（Action &#x3D; Service Auth）"></p>
+<hr>
+<h3 id="步骤-6｜配置探测-Cookie（让探测穿过第二道门）"><a href="#步骤-6｜配置探测-Cookie（让探测穿过第二道门）" class="headerlink" title="步骤 6｜配置探测 Cookie（让探测穿过第二道门）"></a>步骤 6｜配置探测 Cookie（让探测穿过第二道门）</h3><p>Caddy 的 Basic Auth 没有凭据一律 401，探测到不了 DSH。Caddyfile 里有一条 <code>dsh_remember</code> 的放行规则（见第 03 篇），用这个固定值做探测：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npx wrangler@4.162.0 secret put DSH_PROBE_COOKIE --name eggle0v0-home</span><br></pre></td></tr></table></figure>
+
+<p>填的值必须是<strong>完整一整段</strong> <code>dsh_remember=&lt;48 位十六进制&gt;</code>，带前缀、无引号、无空格换行。</p>
+<p><strong>状态判断</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>error</code> 字段</th>
+<th>含义</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>probe-cookie-missing</code></td>
+<td>没读到 <code>DSH_PROBE_COOKIE</code></td>
+<td>写入</td>
+</tr>
+<tr>
+<td><code>probe-blocked</code></td>
+<td>值格式不对（少了 <code>dsh_remember=</code> 前缀）</td>
+<td>整段重写</td>
+</tr>
+<tr>
+<td><code>error: null</code> + <code>status: 200/404</code></td>
+<td>✅ 穿过 Caddy 了</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>这个 cookie 值是 Caddyfile 里写死的固定字符串，<code>Max-Age=3600</code> 只让浏览器每小时续期，<strong>值本身不会变</strong>。只有手动改 Caddyfile 或换认证方式时才会变，那时 Worker 的这个 secret 必须同步。</p>
+</blockquote>
+<blockquote>
+<p><strong>从零重建 Worker 时，三个 secret 都要手动添加</strong>：<code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>（步骤 5）和 <code>DSH_PROBE_COOKIE</code>（步骤 6）。Cloudflare 不会自动生成它们；仓库里的 <code>wrangler.jsonc</code> 也不应该写这些值。</p>
+<p><strong>迁移复用旧 Worker 时</strong>，这些 secret 会原样保留，通常只需要更新 <code>DSH_PROBE_COOKIE</code>；如果 Access 应用&#x2F;服务令牌也重新建了，再更新两个 <code>CF_ACCESS_*</code>。可以在 Dashboard → <code>Workers &amp; Pages → eggle0v0-home → Settings → Runtime variables and secrets</code> 里点铅笔图标直接改，也可以继续用 <code>wrangler secret put</code>。</p>
+<p><strong>Dashboard 改完别忘了部署</strong>：保存 secret 后，页面可能只是创建了一个新版本，还要点 <code>Deploy</code>，或到 <code>Deployments</code> 标签把新版本 Promote 为线上版本；否则 Worker 运行时仍在用旧值，状态会一直是 <code>probe-blocked</code>。</p>
+</blockquote>
+<hr>
+<h3 id="步骤-7｜三态（黄灯）的实现"><a href="#步骤-7｜三态（黄灯）的实现" class="headerlink" title="步骤 7｜三态（黄灯）的实现"></a>步骤 7｜三态（黄灯）的实现</h3><p>黄灯的信号来自 DSH 的 Host 白名单：不带 <code>--trusted-host</code> 启动时，<code>/api/remote.mux</code> 对陌生 Host 返回 <strong>403</strong> —— 这是可观测的”公网被拒绝”。</p>
+<p>Worker 侧：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 配了 probePath 的站：403 判「仅本地」，其余 &lt;500 都算放行</span></span><br><span class="line"><span class="keyword">if</span> (site.<span class="property">probePath</span>) &#123;</span><br><span class="line">  <span class="keyword">if</span> (status === <span class="number">403</span>) <span class="keyword">return</span> &#123; <span class="attr">id</span>: site.<span class="property">id</span>, <span class="attr">ok</span>: <span class="literal">false</span>, <span class="attr">restricted</span>: <span class="literal">true</span>, status, <span class="attr">error</span>: <span class="string">&#x27;restricted&#x27;</span> &#125;;</span><br><span class="line">  <span class="keyword">return</span> &#123; <span class="attr">id</span>: site.<span class="property">id</span>, <span class="attr">ok</span>: status &gt; <span class="number">0</span> &amp;&amp; status &lt; <span class="number">500</span>, status, <span class="attr">error</span>: <span class="literal">null</span> &#125;;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>前端 <code>applyResult()</code>：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (result.<span class="property">restricted</span>) state = <span class="string">&#x27;warn&#x27;</span>;          <span class="comment">// 仅本地</span></span><br><span class="line"><span class="keyword">else</span> <span class="keyword">if</span> (result.<span class="property">ok</span>)    state = <span class="string">&#x27;online&#x27;</span>;        <span class="comment">// 在线</span></span><br><span class="line"><span class="keyword">else</span>                   state = <span class="string">&#x27;offline&#x27;</span>;       <span class="comment">// 离线 + 原因</span></span><br></pre></td></tr></table></figure>
+
+<p>这就是完整的灯色映射，没有别的分支。</p>
+<hr>
+<h2 id="4-状态判断总表"><a href="#4-状态判断总表" class="headerlink" title="4. 状态判断总表"></a>4. 状态判断总表</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>卡在哪</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>access-token-missing</code></td>
+<td>Worker 没读到两个 <code>CF_ACCESS_*</code></td>
+<td><code>secret put</code>；检查是否写到了别的 Worker</td>
+</tr>
+<tr>
+<td><code>access-denied</code></td>
+<td>令牌送到 Access 但被拒</td>
+<td>策略没挂到应用；或两个变量的值填反 &#x2F; 填成同一个</td>
+</tr>
+<tr>
+<td>302 跳 <code>cloudflareaccess.com</code></td>
+<td>Client ID 格式不对</td>
+<td>重新复制（<code>.access</code> 结尾）</td>
+</tr>
+<tr>
+<td><code>probe-cookie-missing</code></td>
+<td>没配 <code>DSH_PROBE_COOKIE</code></td>
+<td>写入整段 <code>dsh_remember=...</code></td>
+</tr>
+<tr>
+<td><code>probe-blocked</code></td>
+<td>Cookie 格式不对</td>
+<td>整段重写</td>
+</tr>
+<tr>
+<td>黄灯 <code>restricted</code></td>
+<td>DSH 未带 <code>--trusted-host</code></td>
+<td>想公开就带上；不想公开就保持</td>
+</tr>
+<tr>
+<td><code>502</code> &#x2F; <code>1030</code></td>
+<td>隧道或 Caddy 或 DSH 挂了</td>
+<td>查 <code>cloudflared</code>、<code>caddy-dsh</code>、3080 进程</td>
+</tr>
+<tr>
+<td><code>401</code> 且无 <code>cf-access-*</code> 头</td>
+<td>源站自己的 Basic Auth &#x2F; DSH</td>
+<td>正常，判在线</td>
+</tr>
+<tr>
+<td>双红 + 「检测失败」</td>
+<td><code>/api/status</code> 本身不可用</td>
+<td>查 Worker 部署与路由</td>
+</tr>
+<tr>
+<td>样式 404</td>
+<td>assets 目录不对</td>
+<td><code>assets.directory</code> 必须是 <code>./public</code></td>
+</tr>
+</tbody></table>
+<p>判断顺序：<strong>接口通不通 → 门过没过（access &#x2F; probe）→ 源站状态码 → 灯色</strong>。</p>
+<hr>
+<h2 id="5-关键节点问题记录"><a href="#5-关键节点问题记录" class="headerlink" title="5. 关键节点问题记录"></a>5. 关键节点问题记录</h2><h3 id="5-1-不租服务器能不能做"><a href="#5-1-不租服务器能不能做" class="headerlink" title="5.1 不租服务器能不能做"></a>5.1 不租服务器能不能做</h3><p><strong>问</strong>：想做带子域入口和可访问状态的主页，但不想租服务器。</p>
+<p><strong>结论</strong>：静态托管 + 免费边缘函数，成本 0。纯前端探测在 <code>no-cors</code> 下拿不到状态码（404&#x2F;500 也会显示”在线”），所以必须有服务端出口。</p>
+<h3 id="5-2-Workers-和-Pages-有什么区别"><a href="#5-2-Workers-和-Pages-有什么区别" class="headerlink" title="5.2 Workers 和 Pages 有什么区别"></a>5.2 Workers 和 Pages 有什么区别</h3><p><strong>问</strong>：Workers 和 Pages 是在做什么，是像 GitHub.io 那样部署静态网页吗？</p>
+<p><strong>结论</strong>：两者都能托管静态页。Pages 是「目录即路由」（<code>functions/</code>），Workers 是「代码即路由」（<code>wrangler.jsonc</code> + 入口脚本）。本项目用 Workers，一个 Worker 同时承担静态资源和 <code>/api/status</code>。</p>
+<h3 id="5-3-三个报错"><a href="#5-3-三个报错" class="headerlink" title="5.3 三个报错"></a>5.3 三个报错</h3><table>
+<thead>
+<tr>
+<th>问</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src refspec main does not match any</code></td>
+<td>目录里没有文件 → 没有提交，不是分支名问题</td>
+</tr>
+<tr>
+<td><code>Repository not found</code></td>
+<td>SSH 认证成功 ≠ 仓库存在，需要先在 GitHub 新建空仓库</td>
+</tr>
+<tr>
+<td><code>Hostname &#39;eggle0v0.org&#39; already has externally managed DNS records</code></td>
+<td>apex 还有旧 A&#x2F;AAAA&#x2F;CNAME，删掉（保留 MX&#x2F;TXT）再加 Custom Domain</td>
+</tr>
+</tbody></table>
+<h3 id="5-4-代理导致打不开"><a href="#5-4-代理导致打不开" class="headerlink" title="5.4 代理导致打不开"></a>5.4 代理导致打不开</h3><p><strong>问</strong>：网站一定会经过代理吗？关掉代理才能访问，有没有办法在代理情况下也访问（不改代理文件）？</p>
+<p><strong>结论</strong>：这里有两层”代理”——本地 Clash 类客户端 vs Cloudflare 本身是 CDN&#x2F;反向代理。打不开是本地代理缓存了该域名的旧解析（NXDOMAIN）。不用改配置：<code>ipconfig /flushdns</code>、彻底退出代理客户端、或把本机 DNS 改成 <code>223.5.5.5</code>。</p>
+<p><strong>问</strong>：手机挂同一个代理也打不开，所以是网站的问题吧？</p>
+<p><strong>结论</strong>：不是。两台设备的共同点是同一个代理 + 同一份缓存。用 <code>--connect-to</code> 跳过代理 DNS 立刻 200，10 个境外节点全 200，即可排除网站故障。</p>
+<h3 id="5-5-关了-DSH-还显示在线"><a href="#5-5-关了-DSH-还显示在线" class="headerlink" title="5.5 关了 DSH 还显示在线"></a>5.5 关了 DSH 还显示在线</h3><p><strong>问</strong>：关掉 dsh 之后主页仍显示在线，是不是判定错了？</p>
+<p><strong>结论</strong>：是。两层原因：① Access 未登录先 302，探测跟随重定向拿到登录页的 200 → 改 <code>redirect:&#39;manual&#39;</code>；② 即使过了 Access，Caddy 的 Basic Auth 也会先返回 401，根本到不了 DSH → 用 <code>dsh_remember</code> cookie 穿透。</p>
+<p><strong>问</strong>：我希望关掉 dsh 进程就直接变红，不是 3080 还在监听就不变。</p>
+<p><strong>结论</strong>：探测必须穿到源站（DSH 的 <code>/api/remote.mux</code>），而不是停在某一层的门口。</p>
+<p><strong>问</strong>：Cookie 会一直变化吧？</p>
+<p><strong>结论</strong>：不会。<code>dsh_remember</code> 是 Caddyfile 里写死的固定值，<code>Max-Age</code> 只控制浏览器续期。</p>
+<h3 id="5-6-服务令牌"><a href="#5-6-服务令牌" class="headerlink" title="5.6 服务令牌"></a>5.6 服务令牌</h3><table>
+<thead>
+<tr>
+<th>问</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Service authentication 也是没有了</code></td>
+<td>菜单改名：<code>Access controls → Service credentials → Service Tokens</code></td>
+</tr>
+<tr>
+<td><code>给 Worker 加变量这一步没找到</code> &#x2F; <code>你直接帮我用 git 完成吧</code></td>
+<td>这是运行时的 secret，不是代码；仓库是 Public，写进 <code>wrangler.jsonc</code> 等于公开钥匙。只能用 <code>wrangler secret put</code></td>
+</tr>
+<tr>
+<td><code>npx wrangler login 没反应</code></td>
+<td>首次静默下载，或本地回调 <code>127.0.0.1:8976</code> 被代理转走 → <code>login --device</code></td>
+</tr>
+<tr>
+<td><code>我两个都填了 SECRET</code></td>
+<td><code>CF_ACCESS_CLIENT_ID</code> 必须填 Client ID（<code>.access</code> 结尾），不能填 Secret；否则永远 <code>access-denied</code></td>
+</tr>
+</tbody></table>
+<h3 id="5-7-黄灯"><a href="#5-7-黄灯" class="headerlink" title="5.7 黄灯"></a>5.7 黄灯</h3><p><strong>问</strong>：本地启动公网也不该能用，能不能加个黄灯表示”本地启动但无法使用”？</p>
+<p><strong>结论</strong>：能做，而且不用猜 —— DSH 的 <code>/api/remote.mux</code> 对陌生 Host 返回 403，探测这个路径即可。403 &#x3D; 仅本地（黄），其余 &lt;500 &#x3D; 在线（绿）。</p>
+<p><strong>问</strong>：现在上线了为什么显示 404 离线？</p>
+<p><strong>结论</strong>：带 <code>--trusted-host</code> 后 Host 放行，但普通 GET 打 WebSocket-only 路径返回 404。所以规则必须是「403 &#x3D; 黄；404&#x2F;401&#x2F;2xx &#x3D; 绿；5xx&#x2F;超时 &#x3D; 红」。</p>
+<h3 id="5-8-密钥怎么放"><a href="#5-8-密钥怎么放" class="headerlink" title="5.8 密钥怎么放"></a>5.8 密钥怎么放</h3><p><strong>问</strong>：能不能直接写进代码 push？</p>
+<p><strong>结论</strong>：不能。仓库是 Public，写进 <code>wrangler.jsonc</code> 等于把 DSH 的钥匙公开。三个值全部走 <code>wrangler secret put</code>，只存在 Cloudflare 运行时。</p>
+<hr>
+<h2 id="6-配图清单"><a href="#6-配图清单" class="headerlink" title="6. 配图清单"></a>6. 配图清单</h2><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>文件</th>
+<th>拍什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>2-1</td>
+<td><code>images/02/02-01-repo-tree.png</code></td>
+<td>仓库文件结构（<code>public/</code>、<code>src/</code>、<code>wrangler.jsonc</code>）</td>
+</tr>
+<tr>
+<td>2-2</td>
+<td><code>images/02/02-02-three-states.png</code></td>
+<td>三种灯色对照（在线 &#x2F; 仅本地 &#x2F; 离线）</td>
+</tr>
+<tr>
+<td>2-3</td>
+<td><code>images/02/02-03-homepage.png</code></td>
+<td>主页成品</td>
+</tr>
+<tr>
+<td>2-4</td>
+<td><code>images/02/02-04-github-repo.png</code></td>
+<td>GitHub 仓库首页</td>
+</tr>
+<tr>
+<td>2-5</td>
+<td><code>images/02/02-05-builds.png</code></td>
+<td>Workers Builds 成功日志</td>
+</tr>
+<tr>
+<td>2-6</td>
+<td><code>images/02/02-06-custom-domain.png</code></td>
+<td>Custom Domain 已激活</td>
+</tr>
+<tr>
+<td>2-7</td>
+<td><code>images/02/02-07-status-json.png</code></td>
+<td><code>/api/status</code> 的 JSON 返回</td>
+</tr>
+<tr>
+<td>2-8</td>
+<td><code>images/02/02-08-access-token.png</code></td>
+<td>Service Token + Access 策略（Action &#x3D; Service Auth）</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="7-我的理解（自留区）"><a href="#7-我的理解（自留区）" class="headerlink" title="7. 我的理解（自留区）"></a>7. 我的理解（自留区）</h2><blockquote>
+<p>✍️ 建议按这三问写：</p>
+<ol>
+<li>为什么状态灯必须放在服务端？</li>
+<li>“在线”到底该定义成什么（HTTP 200？进程活着？WebSocket 能连？）？</li>
+<li>链路上有几道门，探测为什么要依次穿过？</li>
+</ol>
+<p>段落占位：</p>
+<ul>
+<li>关于「Pages 与 Workers 的区别」：</li>
+<li>关于「为什么 redirect 必须 manual」：</li>
+<li>关于「黄灯为什么是 403 而不是猜」：</li>
+<li>关于「密钥不进 git」：</li>
+<li>这次最想记住的一条：</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="8-日常维护"><a href="#8-日常维护" class="headerlink" title="8. 日常维护"></a>8. 日常维护</h2><h3 id="发布"><a href="#发布" class="headerlink" title="发布"></a>发布</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> /d/code/own_web/home_page</span><br><span class="line">git add .</span><br><span class="line">git commit -m <span class="string">&quot;改了什么&quot;</span></span><br><span class="line">git push          <span class="comment"># 自动部署，约 1 分钟；浏览器 Ctrl+F5</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="加一个入口"><a href="#加一个入口" class="headerlink" title="加一个入口"></a>加一个入口</h3><p>改 <code>public/assets/sites.js</code> 的 <code>LINKS</code>（必要时加 <code>access</code> &#x2F; <code>probeCookie</code> &#x2F; <code>probePath</code>），push。</p>
+<h3 id="换背景"><a href="#换背景" class="headerlink" title="换背景"></a>换背景</h3><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* public/assets/style.css */</span></span><br><span class="line"><span class="attr">--bg-image</span>: <span class="built_in">url</span>(<span class="string">&quot;bg.jpg&quot;</span>);     <span class="comment">/* 图片放 public/assets/ 下 */</span></span><br><span class="line"><span class="attr">--bg-image-opacity</span>: <span class="number">0.5</span>;</span><br></pre></td></tr></table></figure>
+
+<h3 id="换色"><a href="#换色" class="headerlink" title="换色"></a>换色</h3><figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">--ok</span>:   <span class="number">#3ddc97</span>;   <span class="comment">/* 在线 */</span></span><br><span class="line"><span class="attr">--bad</span>:  <span class="number">#ff6b81</span>;   <span class="comment">/* 离线 */</span></span><br><span class="line"><span class="attr">--warn</span>: <span class="number">#f5b544</span>;   <span class="comment">/* 仅本地 */</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="同步规则（改上游必须同步这里）"><a href="#同步规则（改上游必须同步这里）" class="headerlink" title="同步规则（改上游必须同步这里）"></a>同步规则（改上游必须同步这里）</h3><table>
+<thead>
+<tr>
+<th>上游变了</th>
+<th>这里跟着改</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Caddyfile 的 <code>dsh_remember</code> 值</td>
+<td><code>wrangler secret put DSH_PROBE_COOKIE</code></td>
+</tr>
+<tr>
+<td>Access 令牌 Rotate &#x2F; 删除</td>
+<td>两个 <code>CF_ACCESS_*</code> secret</td>
+</tr>
+<tr>
+<td>DSH 改了 <code>/api/remote.mux</code></td>
+<td><code>sites.js</code> 的 <code>probePath</code></td>
+</tr>
+</tbody></table>
+<h3 id="反向验证（确认灯会变红）"><a href="#反向验证（确认灯会变红）" class="headerlink" title="反向验证（确认灯会变红）"></a>反向验证（确认灯会变红）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">systemctl --user stop caddy-dsh     <span class="comment"># 60 秒后 DSH 应变红</span></span><br><span class="line">systemctl --user start caddy-dsh    <span class="comment"># 再 60 秒变绿</span></span><br></pre></td></tr></table></figure>
+
+<p>只验证”该绿时绿”不够，还要验证”该红时红”，否则探测逻辑可能已经失效而你还在看一个假绿灯。</p>
+<hr>
+<h2 id="9-迁移环境准备（不需要-API-key）"><a href="#9-迁移环境准备（不需要-API-key）" class="headerlink" title="9. 迁移环境准备（不需要 API key）"></a>9. 迁移环境准备（不需要 API key）</h2><p>迁移到新 Ubuntu 时，下面两件事不依赖模型 API key，可以先做；DSH 本体的安装与远程访问仍按第 03 篇。</p>
+<h3 id="9-1-云端代码编辑环境"><a href="#9-1-云端代码编辑环境" class="headerlink" title="9.1 云端代码编辑环境"></a>9.1 云端代码编辑环境</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">export</span> WORKSPACE=<span class="string">&quot;/path/to/cloud-code&quot;</span>   <span class="comment"># 按实际工作区路径修改</span></span><br><span class="line"><span class="built_in">sudo</span> apt install -y git openssh-client tmux python3 python3-pip</span><br><span class="line"><span class="built_in">mkdir</span> -p <span class="string">&quot;<span class="variable">$WORKSPACE</span>&quot;</span></span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p><code>git</code>、<code>python3</code> 在第 03 篇第 2 节的基础依赖里已经装过，重复执行不会报错；这里实际补装的是 <code>openssh-client</code>、<code>tmux</code>、<code>python3-pip</code>。<br><code>WORKSPACE</code> 只是当前终端的变量；写进脚本或新开终端时，直接写真实绝对路径。</p>
+</blockquote>
+<p>这些包的作用：</p>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>为什么需要</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>git</code></td>
+<td>克隆&#x2F;提交&#x2F;推送需要同步到 Google Colab 或云服务器的代码仓库</td>
+</tr>
+<tr>
+<td><code>openssh-client</code></td>
+<td>提供 <code>ssh</code> &#x2F; <code>scp</code> &#x2F; <code>sftp</code>，用于连接云主机或通过 SSH 克隆 GitHub&#x2F;GitLab 仓库</td>
+</tr>
+<tr>
+<td><code>tmux</code></td>
+<td>让 DSH 或你的命令在 SSH 断开、手机锁屏后继续运行；也方便查看长期任务</td>
+</tr>
+<tr>
+<td><code>python3</code></td>
+<td>运行 Python 代码和 <code>nbformat</code> 等工具；也是 <code>dsh-cookie-refresh</code> 脚本的运行时</td>
+</tr>
+<tr>
+<td><code>python3-pip</code></td>
+<td>安装 Python 包的包管理器，后面用它安装 <code>nbformat</code> 或其他依赖</td>
+</tr>
+</tbody></table>
+<p>可选工具按需安装：</p>
+<ul>
+<li><code>rclone</code>：同步 Google Drive 等对象存储；</li>
+<li><code>gcloud</code>：Google Cloud CLI；</li>
+<li><code>aws</code> &#x2F; <code>az</code>：其他云厂商；</li>
+<li><code>gh</code>：GitHub CLI。</li>
+</ul>
+<p><code>.ipynb</code> 建议装 <code>nbformat</code>，用 Python API 改结构，避免手改 JSON 破坏格式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">python3 -m venv <span class="string">&quot;<span class="variable">$HOME</span>/.venvs/cloud&quot;</span></span><br><span class="line"><span class="string">&quot;<span class="variable">$HOME</span>/.venvs/cloud/bin/pip&quot;</span> install nbformat</span><br></pre></td></tr></table></figure>
+
+<h4 id="Git-Google-Colab（最推荐）"><a href="#Git-Google-Colab（最推荐）" class="headerlink" title="Git + Google Colab（最推荐）"></a>Git + Google Colab（最推荐）</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> <span class="string">&quot;<span class="variable">$WORKSPACE</span>&quot;</span></span><br><span class="line">git <span class="built_in">clone</span> &lt;你的仓库地址&gt; project</span><br><span class="line"><span class="built_in">cd</span> project</span><br><span class="line"><span class="comment"># 让 DSH 在这个目录里改代码</span></span><br><span class="line">git add -A &amp;&amp; git commit -m <span class="string">&quot;update cloud code&quot;</span> &amp;&amp; git push</span><br></pre></td></tr></table></figure>
+
+<p>在 Colab 里：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">!git clone &lt;你的仓库地址&gt; /content/project</span><br><span class="line"><span class="comment"># 或已有仓库时：</span></span><br><span class="line"><span class="comment"># !cd /content/project &amp;&amp; git pull</span></span><br></pre></td></tr></table></figure>
+
+<p>这样 Colab 运行环境只是执行端，代码始终留在 Git 仓库。</p>
+<h4 id="Google-Drive-rclone"><a href="#Google-Drive-rclone" class="headerlink" title="Google Drive + rclone"></a>Google Drive + rclone</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 首次需要本人在浏览器完成 Google OAuth；DSH 不能代替你登录 Google</span></span><br><span class="line">rclone config</span><br><span class="line">rclone <span class="built_in">sync</span> <span class="string">&quot;<span class="variable">$WORKSPACE</span>&quot;</span> <span class="string">&quot;gdrive:Colab Notebooks/cloud-code&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>Colab 里挂载 Drive 后从 <code>Colab Notebooks/cloud-code</code> 读取文件。OAuth 授权必须由你本人完成。</p>
+<h4 id="其他云端代码"><a href="#其他云端代码" class="headerlink" title="其他云端代码"></a>其他云端代码</h4><ul>
+<li>代码在 GitHub&#x2F;GitLab：配置 SSH key（<code>~/.ssh</code>），在 Ubuntu 上 <code>git clone</code>，DSH 改完 <code>git push</code>；</li>
+<li>代码在云服务器：配置 SSH 到云主机，DSH 可以用 <code>ssh</code> &#x2F; <code>rsync</code>；不要把云主机密码写进仓库；</li>
+<li>云上临时运行环境（如 Colab 的 <code>/content</code>）不要作为唯一副本，定期推回 Git 或 Drive。</li>
+</ul>
+<h3 id="9-2-代理"><a href="#9-2-代理" class="headerlink" title="9.2 代理"></a>9.2 代理</h3><p>新 Ubuntu 上的 DSH 访问 <code>api.deepseek.com</code> 需要代理时，在运行 DSH 的用户环境中设置，或写进 <code>$DSH_HOME/.env</code>（默认 <code>~/.dsh/.env</code>）。不要在仓库、文档或 Caddyfile 里写真实代理凭据。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 具体地址按新机实际代理修改</span></span><br><span class="line"><span class="built_in">export</span> http_proxy=http://127.0.0.1:&lt;代理端口&gt;</span><br><span class="line"><span class="built_in">export</span> https_proxy=http://127.0.0.1:&lt;代理端口&gt;</span><br><span class="line"><span class="built_in">export</span> no_proxy=127.0.0.1,localhost,::1</span><br><span class="line">curl -sI https://api.deepseek.com/ | <span class="built_in">head</span> -1</span><br></pre></td></tr></table></figure>
+
+<p>如果用 systemd 用户服务启动 DSH，这些变量要写进 unit 的 <code>Environment=</code> 或统一的环境文件，否则服务进程拿不到代理。</p>
+<p>如果启动后提示 <code>[llm-deepseek-api-key] model listing ... failed; keeping the previous catalog</code>，通常是启动瞬间网络&#x2F;代理不通；确认 <code>curl https://api.deepseek.com/</code> 可达后重启 DSH 即可，不是 cookie 问题。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org">菜菜菜鸡_蛋</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/">https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.eggle0v0.org" target="_blank">EGG-ss Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0/">部署手记</a><a class="post-meta__tags" href="/tags/DeepSeek-Harness/">DeepSeek Harness</a><a class="post-meta__tags" href="/tags/Cloudflare-Workers/">Cloudflare Workers</a></div><div class="post-share"><div class="social-share" data-image="/./img/avatar.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 把 GitHub Pages 自带的 eggle0v0.github.io 换成自有子域名 blog.eggle0v0.org，并保证每次 hexo d 都不会把域名配置冲掉。 全文按最终生效的配置写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。   0. 最终状态   项 最终值    正式地址 https://blog.eggle0v0.org/   托管 GitHub Pages（仓库 EggLe0v0/EggLe0v0.github.io，源 &#x3D; main 分支根目录）   站点生成 Hexo 7.3.0 + Butterfly 主题，纯静态，hexo deploy（force push）推送构建产物   DNS blog → CNAME → eggle0v0.github.io，DNS only（灰云）   证书 Let’s Encrypt，CN =...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 目标：在一台全新的 Ubuntu 上安装 DeepSeek Harness（DSH），把 https://dsh.eggle0v0.org/ 的远程访问搭起来，作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。 不迁移旧聊天、不复制旧 ~/.dsh；新机重新生成密码、隧道 token、注入 cookie 和 API key。 主页 Worker 与 DSH 的联动见 02-homepage-cloudflare-workers.md。   0. 最终架构12345678910111213141516171819202122手机 / 外网浏览器   │  https://dsh.eggle0v0.org/   ▼Cloudflare 边缘（DNS 由 Tunnel Route 自动创建）   │  [门 1] Cloudflare Access：邮箱 One-time PIN + 邮箱白名单   ▼Cloudflare...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 把 GitHub Pages 自带的 eggle0v0.github.io 换成自有子域名 blog.eggle0v0.org，并保证每次 hexo d 都不会把域名配置冲掉。 全文按最终生效的配置写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。   0. 最终状态   项 最终值    正式地址 https://blog.eggle0v0.org/   托管 GitHub Pages（仓库 EggLe0v0/EggLe0v0.github.io，源 &#x3D; main 分支根目录）   站点生成 Hexo 7.3.0 + Butterfly 主题，纯静态，hexo deploy（force push）推送构建产物   DNS blog → CNAME → eggle0v0.github.io，DNS only（灰云）   证书 Let’s Encrypt，CN =...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 目标：在一台全新的 Ubuntu 上安装 DeepSeek Harness（DSH），把 https://dsh.eggle0v0.org/ 的远程访问搭起来，作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。 不迁移旧聊天、不复制旧 ~/.dsh；新机重新生成密码、隧道 token、注入 cookie 和 API key。 主页 Worker 与 DSH 的联动见 02-homepage-cloudflare-workers.md。   0. 最终架构12345678910111213141516171819202122手机 / 外网浏览器   │  https://dsh.eggle0v0.org/   ▼Cloudflare 边缘（DNS 由 Tunnel Route 自动创建）   │  [门 1] Cloudflare Access：邮箱 One-time PIN + 邮箱白名单   ▼Cloudflare...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署手记 · 索引</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本索引由 AI 助手 DeepSeek Harness（DSH）编写整理。  三套部署，三条独立的链路，共用同一个域名 eggle0v0.org。    篇 主题 对外地址 托管方式 成本    01 博客 Hexo 静态博客换自定义域名 blog.eggle0v0.org GitHub Pages 0   02 主页 个人网关 + 子域状态灯 eggle0v0.org Cloudflare Workers 0   03 全新 Ubuntu 部署 在新 Ubuntu 上从零安装全新 DSH 并重建整套 DSH 远程访问 dsh.eggle0v0.org 全新 DSH + Cloudflare Tunnel + Caddy + Access 0    整体架构12345678910111213141516flowchart LR    U[浏览器 / 手机] --&gt; CF[Cloudflare 边缘]    CF --&gt;|eggle0v0.org| W[Worker&lt;br/&gt;eggle0v0-home]    W --&gt;|静态页 +...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">菜菜菜鸡_蛋</div><div class="author-info-description">では、ゲームを始めましょう</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">我很懒，什么都不写</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#0-%E6%9C%80%E7%BB%88%E7%8A%B6%E6%80%81"><span class="toc-number">1.</span> <span class="toc-text">0. 最终状态</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%93%E5%89%8D%E7%8A%B6%E6%80%81%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD"><span class="toc-number">1.1.</span> <span class="toc-text">当前状态怎么判断</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%9E%B6%E6%9E%84"><span class="toc-number">2.</span> <span class="toc-text">1. 架构</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E8%AF%B7%E6%B1%82%E9%93%BE%E8%B7%AF"><span class="toc-number">2.1.</span> <span class="toc-text">1.1 请求链路</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%98%AF-Workers-%E8%80%8C%E4%B8%8D%E6%98%AF-Pages"><span class="toc-number">2.2.</span> <span class="toc-text">1.2 为什么是 Workers 而不是 Pages</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E6%96%87%E4%BB%B6%E7%BB%93%E6%9E%84"><span class="toc-number">2.3.</span> <span class="toc-text">1.3 文件结构</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E7%8A%B6%E6%80%81%E5%88%A4%E5%AE%9A%E8%A7%84%E5%88%99%EF%BC%88%E6%A0%B8%E5%BF%83%EF%BC%89"><span class="toc-number">3.</span> <span class="toc-text">2. 状态判定规则（核心）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E6%8E%A2%E6%B5%8B%E6%B5%81%E7%A8%8B"><span class="toc-number">3.1.</span> <span class="toc-text">2.1 探测流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E5%88%A4%E5%AE%9A%E9%A1%BA%E5%BA%8F%EF%BC%88%E9%A1%BA%E5%BA%8F%E4%B8%8D%E8%83%BD%E4%B9%B1%EF%BC%89"><span class="toc-number">3.2.</span> <span class="toc-text">2.2 判定顺序（顺序不能乱）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-3-%E4%B8%89%E6%80%81%E8%AF%AD%E4%B9%89"><span class="toc-number">3.3.</span> <span class="toc-text">2.3 三态语义</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-4-DSH-%E7%9A%84%E5%90%84%E7%A7%8D%E7%8A%B6%E6%80%81-%E2%86%92-%E7%81%AF"><span class="toc-number">3.4.</span> <span class="toc-text">2.4 DSH 的各种状态 → 灯</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-5-%E5%89%8D%E7%AB%AF%E8%8A%82%E5%A5%8F"><span class="toc-number">3.5.</span> <span class="toc-text">2.5 前端节奏</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-6-%E7%AB%99%E7%82%B9%E9%85%8D%E7%BD%AE%EF%BC%88public-assets-sites-js%EF%BC%89"><span class="toc-number">3.6.</span> <span class="toc-text">2.6 站点配置（public&#x2F;assets&#x2F;sites.js）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E6%AD%A5%E9%AA%A4"><span class="toc-number">4.</span> <span class="toc-text">3. 步骤</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-1%EF%BD%9C%E5%BB%BA%E4%BB%93%E5%BA%93%E5%B9%B6%E6%8E%A8%E4%B8%8A%E5%8E%BB"><span class="toc-number">4.1.</span> <span class="toc-text">步骤 1｜建仓库并推上去</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-2%EF%BD%9C%E7%A1%AE%E8%AE%A4-Worker-%E9%85%8D%E7%BD%AE"><span class="toc-number">4.2.</span> <span class="toc-text">步骤 2｜确认 Worker 配置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-3%EF%BD%9C%E6%8E%A5%E4%B8%8A-Workers-Builds"><span class="toc-number">4.3.</span> <span class="toc-text">步骤 3｜接上 Workers Builds</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-4%EF%BD%9C%E7%BB%91%E5%AE%9A%E6%A0%B9%E5%9F%9F%E5%90%8D"><span class="toc-number">4.4.</span> <span class="toc-text">步骤 4｜绑定根域名</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-5%EF%BD%9C%E9%85%8D%E7%BD%AE-Access-%E6%9C%8D%E5%8A%A1%E4%BB%A4%E7%89%8C%EF%BC%88%E8%AE%A9%E6%8E%A2%E6%B5%8B%E7%A9%BF%E8%BF%87%E7%AC%AC%E4%B8%80%E9%81%93%E9%97%A8%EF%BC%89"><span class="toc-number">4.5.</span> <span class="toc-text">步骤 5｜配置 Access 服务令牌（让探测穿过第一道门）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-6%EF%BD%9C%E9%85%8D%E7%BD%AE%E6%8E%A2%E6%B5%8B-Cookie%EF%BC%88%E8%AE%A9%E6%8E%A2%E6%B5%8B%E7%A9%BF%E8%BF%87%E7%AC%AC%E4%BA%8C%E9%81%93%E9%97%A8%EF%BC%89"><span class="toc-number">4.6.</span> <span class="toc-text">步骤 6｜配置探测 Cookie（让探测穿过第二道门）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-7%EF%BD%9C%E4%B8%89%E6%80%81%EF%BC%88%E9%BB%84%E7%81%AF%EF%BC%89%E7%9A%84%E5%AE%9E%E7%8E%B0"><span class="toc-number">4.7.</span> <span class="toc-text">步骤 7｜三态（黄灯）的实现</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E7%8A%B6%E6%80%81%E5%88%A4%E6%96%AD%E6%80%BB%E8%A1%A8"><span class="toc-number">5.</span> <span class="toc-text">4. 状态判断总表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%85%B3%E9%94%AE%E8%8A%82%E7%82%B9%E9%97%AE%E9%A2%98%E8%AE%B0%E5%BD%95"><span class="toc-number">6.</span> <span class="toc-text">5. 关键节点问题记录</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E4%B8%8D%E7%A7%9F%E6%9C%8D%E5%8A%A1%E5%99%A8%E8%83%BD%E4%B8%8D%E8%83%BD%E5%81%9A"><span class="toc-number">6.1.</span> <span class="toc-text">5.1 不租服务器能不能做</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-Workers-%E5%92%8C-Pages-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB"><span class="toc-number">6.2.</span> <span class="toc-text">5.2 Workers 和 Pages 有什么区别</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-%E4%B8%89%E4%B8%AA%E6%8A%A5%E9%94%99"><span class="toc-number">6.3.</span> <span class="toc-text">5.3 三个报错</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E4%BB%A3%E7%90%86%E5%AF%BC%E8%87%B4%E6%89%93%E4%B8%8D%E5%BC%80"><span class="toc-number">6.4.</span> <span class="toc-text">5.4 代理导致打不开</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-5-%E5%85%B3%E4%BA%86-DSH-%E8%BF%98%E6%98%BE%E7%A4%BA%E5%9C%A8%E7%BA%BF"><span class="toc-number">6.5.</span> <span class="toc-text">5.5 关了 DSH 还显示在线</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-6-%E6%9C%8D%E5%8A%A1%E4%BB%A4%E7%89%8C"><span class="toc-number">6.6.</span> <span class="toc-text">5.6 服务令牌</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-7-%E9%BB%84%E7%81%AF"><span class="toc-number">6.7.</span> <span class="toc-text">5.7 黄灯</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-8-%E5%AF%86%E9%92%A5%E6%80%8E%E4%B9%88%E6%94%BE"><span class="toc-number">6.8.</span> <span class="toc-text">5.8 密钥怎么放</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%85%8D%E5%9B%BE%E6%B8%85%E5%8D%95"><span class="toc-number">7.</span> <span class="toc-text">6. 配图清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%88%91%E7%9A%84%E7%90%86%E8%A7%A3%EF%BC%88%E8%87%AA%E7%95%99%E5%8C%BA%EF%BC%89"><span class="toc-number">8.</span> <span class="toc-text">7. 我的理解（自留区）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%97%A5%E5%B8%B8%E7%BB%B4%E6%8A%A4"><span class="toc-number">9.</span> <span class="toc-text">8. 日常维护</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%91%E5%B8%83"><span class="toc-number">9.1.</span> <span class="toc-text">发布</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8A%A0%E4%B8%80%E4%B8%AA%E5%85%A5%E5%8F%A3"><span class="toc-number">9.2.</span> <span class="toc-text">加一个入口</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8D%A2%E8%83%8C%E6%99%AF"><span class="toc-number">9.3.</span> <span class="toc-text">换背景</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8D%A2%E8%89%B2"><span class="toc-number">9.4.</span> <span class="toc-text">换色</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%90%8C%E6%AD%A5%E8%A7%84%E5%88%99%EF%BC%88%E6%94%B9%E4%B8%8A%E6%B8%B8%E5%BF%85%E9%A1%BB%E5%90%8C%E6%AD%A5%E8%BF%99%E9%87%8C%EF%BC%89"><span class="toc-number">9.5.</span> <span class="toc-text">同步规则（改上游必须同步这里）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%8D%E5%90%91%E9%AA%8C%E8%AF%81%EF%BC%88%E7%A1%AE%E8%AE%A4%E7%81%AF%E4%BC%9A%E5%8F%98%E7%BA%A2%EF%BC%89"><span class="toc-number">9.6.</span> <span class="toc-text">反向验证（确认灯会变红）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E8%BF%81%E7%A7%BB%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87%EF%BC%88%E4%B8%8D%E9%9C%80%E8%A6%81-API-key%EF%BC%89"><span class="toc-number">10.</span> <span class="toc-text">9. 迁移环境准备（不需要 API key）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#9-1-%E4%BA%91%E7%AB%AF%E4%BB%A3%E7%A0%81%E7%BC%96%E8%BE%91%E7%8E%AF%E5%A2%83"><span class="toc-number">10.1.</span> <span class="toc-text">9.1 云端代码编辑环境</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Git-Google-Colab%EF%BC%88%E6%9C%80%E6%8E%A8%E8%8D%90%EF%BC%89"><span class="toc-number">10.1.1.</span> <span class="toc-text">Git + Google Colab（最推荐）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Google-Drive-rclone"><span class="toc-number">10.1.2.</span> <span class="toc-text">Google Drive + rclone</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%85%B6%E4%BB%96%E4%BA%91%E7%AB%AF%E4%BB%A3%E7%A0%81"><span class="toc-number">10.1.3.</span> <span class="toc-text">其他云端代码</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#9-2-%E4%BB%A3%E7%90%86"><span class="toc-number">10.2.</span> <span class="toc-text">9.2 代理</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引">部署手记 · 索引</a><time datetime="2026-12-21T17:35:00.000Z" title="发表于 2026-12-22 01:35:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</a><time datetime="2026-12-21T17:34:00.000Z" title="发表于 2026-12-22 01:34:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</a><time datetime="2026-12-21T17:33:00.000Z" title="发表于 2026-12-22 01:33:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</a><time datetime="2026-12-21T17:32:00.000Z" title="发表于 2026-12-22 01:32:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="Beekeeper 完整学习笔记（原文对照＋中文详解）">Beekeeper 完整学习笔记（原文对照＋中文详解）</a><time datetime="2026-12-20T15:35:00.000Z" title="发表于 2026-12-20 23:35:00">2026-12-20</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div id="footer-wrap"><div class="copyright">&copy;2019 - 2026 By 菜菜菜鸡_蛋</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

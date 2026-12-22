@@ -1,0 +1,614 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名 | EGG-ss Blog</title><meta name="author" content="菜菜菜鸡_蛋"><meta name="copyright" content="菜菜菜鸡_蛋"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 把 GitHub Pages 自带的 eggle0v0.github.io 换成自有子域名 blog.eggle0v0.org，并保证每次 hexo d 都不会把域名配置冲掉。 全文按最终生效的配置写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。   0. 最终状态   项 最终值">
+<meta property="og:type" content="article">
+<meta property="og:title" content="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名">
+<meta property="og:url" content="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/index.html">
+<meta property="og:site_name" content="EGG-ss Blog">
+<meta property="og:description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 把 GitHub Pages 自带的 eggle0v0.github.io 换成自有子域名 blog.eggle0v0.org，并保证每次 hexo d 都不会把域名配置冲掉。 全文按最终生效的配置写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。   0. 最终状态   项 最终值">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.eggle0v0.org/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-21T17:32:00.000Z">
+<meta property="article:modified_time" content="2026-12-22T01:33:46.260Z">
+<meta property="article:author" content="菜菜菜鸡_蛋">
+<meta property="article:tag" content="部署手记">
+<meta property="article:tag" content="DeepSeek Harness">
+<meta property="article:tag" content="Hexo">
+<meta property="article:tag" content="GitHub Pages">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.eggle0v0.org/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名",
+  "url": "https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/",
+  "image": "https://blog.eggle0v0.org/img/avatar.jpg",
+  "datePublished": "2026-12-21T17:32:00.000Z",
+  "dateModified": "2026-12-22T01:33:46.260Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "菜菜菜鸡_蛋",
+      "url": "https://blog.eggle0v0.org/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/./img/favicon.jpg"><link rel="canonical" href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/mycss.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(./img/bg2.png);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">EGG-ss Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-21T17:32:00.000Z" title="发表于 2026-12-22 01:32:00">2026-12-22</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-22T01:33:46.260Z" title="更新于 2026-12-22 09:33:46">2026-12-22</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%BD%91%E7%BB%9C/">网络</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><blockquote>
+<p><strong>作者声明</strong>：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。</p>
+<p>把 GitHub Pages 自带的 <code>eggle0v0.github.io</code> 换成自有子域名 <code>blog.eggle0v0.org</code>，并保证每次 <code>hexo d</code> 都不会把域名配置冲掉。</p>
+<p>全文按<strong>最终生效的配置</strong>写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。</p>
+</blockquote>
+<hr>
+<h2 id="0-最终状态"><a href="#0-最终状态" class="headerlink" title="0. 最终状态"></a>0. 最终状态</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>最终值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>正式地址</td>
+<td><code>https://blog.eggle0v0.org/</code></td>
+</tr>
+<tr>
+<td>托管</td>
+<td>GitHub Pages（仓库 <code>EggLe0v0/EggLe0v0.github.io</code>，源 &#x3D; <code>main</code> 分支根目录）</td>
+</tr>
+<tr>
+<td>站点生成</td>
+<td>Hexo 7.3.0 + Butterfly 主题，纯静态，<code>hexo deploy</code>（force push）推送构建产物</td>
+</tr>
+<tr>
+<td>DNS</td>
+<td><code>blog</code> → CNAME → <code>eggle0v0.github.io</code>，<strong>DNS only（灰云）</strong></td>
+</tr>
+<tr>
+<td>证书</td>
+<td>Let’s Encrypt，<code>CN = blog.eggle0v0.org</code></td>
+</tr>
+<tr>
+<td>旧地址</td>
+<td><code>https://eggle0v0.github.io/</code> 301 → 新域名，路径保留</td>
+</tr>
+<tr>
+<td>域名（apex）</td>
+<td><code>eggle0v0.org</code> 由主页 Worker 承担，<strong>不再跳博客</strong>（见第 02 篇）</td>
+</tr>
+</tbody></table>
+<h3 id="当前状态怎么判断（一条命令）"><a href="#当前状态怎么判断（一条命令）" class="headerlink" title="当前状态怎么判断（一条命令）"></a>当前状态怎么判断（一条命令）</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">curl -sI https://blog.eggle0v0.org/ | <span class="built_in">head</span> -3</span><br><span class="line"><span class="comment"># HTTP/2 200 + server: GitHub.com  ⇒ 正常</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>看到什么</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>200</code> + <code>server: GitHub.com</code></td>
+<td>✅ 正常</td>
+</tr>
+<tr>
+<td><code>404</code> + <code>server: GitHub.com</code></td>
+<td>仓库 &#x2F; Pages 源分支不对，或 <code>CNAME</code> 内容错</td>
+</tr>
+<tr>
+<td><code>301</code> 到别处</td>
+<td><code>source/CNAME</code> 或 Pages 里填的域名不是你想要的</td>
+</tr>
+<tr>
+<td>证书错误 &#x2F; <code>SSL_ERROR</code></td>
+<td>证书没签下来（基本都因为 CNAME 是橙云）</td>
+</tr>
+</tbody></table>
+<p>部署当天实测（2026-11-14，供日后对照）：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>当时结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>https://eggle0v0.github.io/</code></td>
+<td><code>301</code> → <code>https://blog.eggle0v0.org/</code></td>
+</tr>
+<tr>
+<td><code>https://blog.eggle0v0.org/</code></td>
+<td><code>200</code>，<code>server: GitHub.com</code></td>
+</tr>
+<tr>
+<td>证书</td>
+<td>Let’s Encrypt，<code>CN=blog.eggle0v0.org</code>，有效期至 2027-02-12</td>
+</tr>
+<tr>
+<td>仓库根目录 <code>CNAME</code></td>
+<td><code>blog.eggle0v0.org</code>，纯 ASCII + LF</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="1-原理：为什么不需要写跳转代码"><a href="#1-原理：为什么不需要写跳转代码" class="headerlink" title="1. 原理：为什么不需要写跳转代码"></a>1. 原理：为什么不需要写跳转代码</h2><p>GitHub Pages 的自定义域名机制是：</p>
+<ol>
+<li>仓库设置里填了 Custom domain → GitHub 往仓库根目录写一个 <code>CNAME</code> 文件；</li>
+<li>GitHub 通过 ACME 为这个域名签发证书；</li>
+<li>之后对 <code>*.github.io</code> 的请求返回 <strong>301</strong>，<code>Location</code> 指向自定义域名，路径原样保留。</li>
+</ol>
+<p>所以整件事只有两件操作：<strong>一条 DNS 记录</strong> + <strong>一个仓库设置项</strong>。真正需要想清楚的是第三件事：你的 <code>main</code> 分支是构建产物，GitHub 自动写的 <code>CNAME</code> 会被下次部署删掉 —— 所以 <code>CNAME</code> 必须放进 Hexo 的源目录。</p>
+<hr>
+<h2 id="2-前置条件"><a href="#2-前置条件" class="headerlink" title="2. 前置条件"></a>2. 前置条件</h2><table>
+<thead>
+<tr>
+<th>项</th>
+<th>要求</th>
+<th>本项目实际</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>域名</td>
+<td>已在 Cloudflare 托管（NS 指向 Cloudflare）</td>
+<td><code>eggle0v0.org</code></td>
+</tr>
+<tr>
+<td>仓库</td>
+<td>用户主页仓库 <code>&lt;用户名&gt;.github.io</code></td>
+<td><code>EggLe0v0/EggLe0v0.github.io</code></td>
+</tr>
+<tr>
+<td>Pages 源</td>
+<td>分支 + 目录</td>
+<td><code>main</code> &#x2F; 根目录</td>
+</tr>
+<tr>
+<td>本地</td>
+<td>Hexo 源工程（有 <code>_config.yml</code> 那一层）</td>
+<td><code>D:\code\own_web\blog_hexo\hexo</code></td>
+</tr>
+<tr>
+<td>工具</td>
+<td>PowerShell 用 <code>curl.exe</code>（见第 4 节）</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="3-步骤"><a href="#3-步骤" class="headerlink" title="3. 步骤"></a>3. 步骤</h2><h3 id="步骤-1｜Cloudflare-加-CNAME（灰云）"><a href="#步骤-1｜Cloudflare-加-CNAME（灰云）" class="headerlink" title="步骤 1｜Cloudflare 加 CNAME（灰云）"></a>步骤 1｜Cloudflare 加 CNAME（灰云）</h3><p><strong>DNS → Records → Add record</strong></p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Type</td>
+<td><code>CNAME</code></td>
+</tr>
+<tr>
+<td>Name</td>
+<td><code>blog</code>（只写 <code>blog</code>，CF 自动补 <code>.eggle0v0.org</code>）</td>
+</tr>
+<tr>
+<td>Target</td>
+<td><code>eggle0v0.github.io</code></td>
+</tr>
+<tr>
+<td>Proxy status</td>
+<td><strong>DNS only（灰色云朵）</strong></td>
+</tr>
+<tr>
+<td>TTL</td>
+<td>Auto</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong>为什么必须灰云</strong>：橙云（代理）会让 GitHub 拿不到真实的 ACME 校验请求，证书会一直卡在 provisioning，<code>Enforce HTTPS</code> 也就永远勾不上。CDN 加速对纯静态博客收益很小，不值得为它牺牲证书。</p>
+</blockquote>
+<p>若 <code>blog</code> 下已有 A &#x2F; AAAA 记录，先删掉 —— CNAME 不能与其它记录共存。</p>
+<p><strong>状态判断</strong></p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">dig +short blog.eggle0v0.org</span><br><span class="line"><span class="comment"># 期望：eggle0v0.github.io.</span></span><br><span class="line"><span class="comment">#       185.199.108.153 / .109 / .110 / .111</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>结果</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>返回 <code>eggle0v0.github.io.</code> + 4 个 <code>185.199.10x.153</code></td>
+<td>✅ 记录正确</td>
+</tr>
+<tr>
+<td>返回 Cloudflare 的 <code>104.x</code> &#x2F; <code>172.67.x</code></td>
+<td>❌ 云朵是橙色，改成灰云</td>
+</tr>
+<tr>
+<td>返回空 &#x2F; NXDOMAIN</td>
+<td>记录没保存，或还在传播（等 1–5 分钟）</td>
+</tr>
+</tbody></table>
+<p><img src="/images/01/01-01-dns-cname.png" alt="图 1-1 Cloudflare DNS 里 blog 的 CNAME（灰云）"></p>
+<blockquote>
+<p>📷 <strong>截图要点</strong>：类型、Name 只写 <code>blog</code>、Target、云朵为灰色，四点要看得清。</p>
+</blockquote>
+<hr>
+<h3 id="步骤-2｜GitHub-仓库填自定义域名"><a href="#步骤-2｜GitHub-仓库填自定义域名" class="headerlink" title="步骤 2｜GitHub 仓库填自定义域名"></a>步骤 2｜GitHub 仓库填自定义域名</h3><ol>
+<li><code>https://github.com/EggLe0v0/EggLe0v0.github.io/settings/pages</code></li>
+<li><strong>Custom domain</strong> 填 <code>blog.eggle0v0.org</code> → <strong>Save</strong></li>
+<li>等 DNS 检查通过（显示 <code>DNS check successful</code>）</li>
+<li>等证书开始签发后，勾 <strong>Enforce HTTPS</strong></li>
+</ol>
+<p><strong>状态判断</strong></p>
+<table>
+<thead>
+<tr>
+<th>页面显示</th>
+<th>含义</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DNS check successful</code></td>
+<td>✅ DNS 链路通了</td>
+<td>继续等证书</td>
+</tr>
+<tr>
+<td><code>DNS check failed</code> &#x2F; <code>InvalidDNSError</code></td>
+<td>解析还没生效，或解析被负缓存</td>
+<td>见下方「等」的说明</td>
+</tr>
+<tr>
+<td><code>Certificate is being provisioned</code></td>
+<td>证书签发中（5–30 分钟，最慢 24h）</td>
+<td>等，别勾 Enforce HTTPS</td>
+</tr>
+<tr>
+<td><code>Enforce HTTPS</code> 可勾</td>
+<td>证书就绪</td>
+<td>勾上并保存</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p><strong><code>DNS check failed</code> 时先别改配置。</strong> 新域名的「不存在」结果会被递归 DNS 缓存（Cloudflare 新 Zone 的负缓存 &#x3D; SOA MINIMUM，1800 秒 &#x3D; 30 分钟）。判断方法：本机 <code>dig</code> 通、<code>dig @1.1.1.1</code> 也通，但 GitHub 说解析不到 → 就是缓存，每隔 3–5 分钟点一次 <strong>Check again</strong>，最多等 30 分钟。</p>
+</blockquote>
+<p><img src="/images/01/01-02-github-pages-domain.png" alt="图 1-2 GitHub Pages：Custom domain + DNS check successful + Enforce HTTPS"></p>
+<hr>
+<h3 id="步骤-3｜把-CNAME-放进-Hexo-源目录"><a href="#步骤-3｜把-CNAME-放进-Hexo-源目录" class="headerlink" title="步骤 3｜把 CNAME 放进 Hexo 源目录"></a>步骤 3｜把 <code>CNAME</code> 放进 Hexo 源目录</h3><p>在 Hexo 源目录（有 <code>_config.yml</code> 那一层）执行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Set-Content</span> <span class="literal">-Path</span> source\CNAME <span class="literal">-Value</span> <span class="string">&quot;blog.eggle0v0.org&quot;</span> <span class="literal">-Encoding</span> ascii <span class="literal">-NoNewline</span></span><br></pre></td></tr></table></figure>
+
+<p>三个参数都不能省：<code>ascii</code> 避免 UTF-16，<code>-NoNewline</code> 避免尾部换行，<code>Set-Content</code> 避免 BOM。GitHub 对这个文件的编码很挑。</p>
+<p>再改 <code>_config.yml</code>，让站内绝对链接指向新域名：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">url:</span> <span class="string">https://blog.eggle0v0.org/</span></span><br><span class="line"><span class="attr">root:</span> <span class="string">/</span></span><br></pre></td></tr></table></figure>
+
+<p>然后重新构建部署：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npx hexo clean; npx hexo generate; npx hexo deploy</span><br></pre></td></tr></table></figure>
+
+<p><strong>状态判断</strong></p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Format-Hex</span> source\CNAME | <span class="built_in">Select-Object</span> <span class="literal">-First</span> <span class="number">1</span></span><br><span class="line"><span class="comment"># 期望开头是 62 6C 6F 67（&quot;blog&quot;）</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 部署后确认仓库里的文件还在</span></span><br><span class="line">curl.exe <span class="literal">-s</span> https://raw.githubusercontent.com/EggLe0v0/EggLe0v0.github.io/main/CNAME</span><br><span class="line"><span class="comment"># 期望输出：blog.eggle0v0.org</span></span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>结果</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>62 6C 6F 67 2E 65 67 ...</code> 且末尾是 <code>67</code></td>
+<td>✅ 纯 ASCII、无 BOM、无换行</td>
+</tr>
+<tr>
+<td>开头 <code>FF FE</code></td>
+<td>❌ 写成 UTF-16 了，重写</td>
+</tr>
+<tr>
+<td>部署后仓库里没有 <code>CNAME</code></td>
+<td>❌ <code>source/CNAME</code> 没放对位置，或没重新 build</td>
+</tr>
+</tbody></table>
+<p><img src="/images/01/01-03-hexo-cname.png" alt="图 1-3 Hexo 源目录的 source&#x2F;CNAME 与 _config.yml 的 url"></p>
+<blockquote>
+<p>💡 站内链接都是 <code>/archives/</code>、<code>/categories/...</code> 这类根相对路径，站点在新域名下仍挂在根目录，所以 <code>root</code> 不用改、文章永久链接也不用动。</p>
+</blockquote>
+<hr>
+<h3 id="步骤-4｜验证整条链路"><a href="#步骤-4｜验证整条链路" class="headerlink" title="步骤 4｜验证整条链路"></a>步骤 4｜验证整条链路</h3><figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">curl.exe <span class="literal">-sI</span> https://eggle0v0.github.io/ | <span class="built_in">Select-String</span> <span class="string">&quot;HTTP|location&quot;</span></span><br><span class="line"><span class="comment"># 期望 HTTP/1.1 301 + Location: https://blog.eggle0v0.org/</span></span><br><span class="line"></span><br><span class="line">curl.exe <span class="literal">-sI</span> https://eggle0v0.github.io/archives/ | <span class="built_in">Select-String</span> <span class="string">&quot;HTTP|location&quot;</span></span><br><span class="line"><span class="comment"># 期望 Location: https://blog.eggle0v0.org/archives/（路径保留）</span></span><br><span class="line"></span><br><span class="line">curl.exe <span class="literal">-sI</span> https://blog.eggle0v0.org/ | <span class="built_in">Select-String</span> <span class="string">&quot;HTTP|server&quot;</span></span><br><span class="line"><span class="comment"># 期望 HTTP/1.1 200 + Server: GitHub.com</span></span><br></pre></td></tr></table></figure>
+
+<p>最终结果（2026-11-14 实测）：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>https://eggle0v0.github.io/</code></td>
+<td>301 → <code>https://blog.eggle0v0.org/</code></td>
+</tr>
+<tr>
+<td>子路径 <code>/archives/</code></td>
+<td>301 → <code>https://blog.eggle0v0.org/archives/</code></td>
+</tr>
+<tr>
+<td><code>https://blog.eggle0v0.org/</code></td>
+<td>200，<code>Server: GitHub.com</code></td>
+</tr>
+<tr>
+<td>页面内站内链接</td>
+<td>已是 <code>https://blog.eggle0v0.org/...</code></td>
+</tr>
+<tr>
+<td>证书</td>
+<td>Let’s Encrypt，<code>CN=blog.eggle0v0.org</code>，有效期至 2027-02-12</td>
+</tr>
+<tr>
+<td>HTTP → HTTPS</td>
+<td>自动 301</td>
+</tr>
+</tbody></table>
+<p><img src="/images/01/01-04-verify.png" alt="图 1-4 curl 验证 301 与 200"></p>
+<hr>
+<h2 id="4-状态判断总表"><a href="#4-状态判断总表" class="headerlink" title="4. 状态判断总表"></a>4. 状态判断总表</h2><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>卡在哪</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DNS check failed</code> &#x2F; <code>InvalidDNSError</code></td>
+<td>DNS 传播 &#x2F; 负缓存</td>
+<td>确认灰云、无冲突记录；每 3–5 分钟点 <code>Check again</code>，最多 30 分钟</td>
+</tr>
+<tr>
+<td>证书一直 <code>being provisioned</code></td>
+<td>云朵是橙色</td>
+<td>改灰云 → 删自定义域名 → 重新保存，触发重签</td>
+</tr>
+<tr>
+<td><code>Enforce HTTPS</code> 勾不上</td>
+<td>证书未就绪</td>
+<td>等</td>
+</tr>
+<tr>
+<td>部署一次后自定义域名失效</td>
+<td><code>CNAME</code> 被 force push 覆盖</td>
+<td>补 <code>source/CNAME</code> 后重新部署</td>
+</tr>
+<tr>
+<td>页面能开，样式 &#x2F; 图片 404</td>
+<td><code>_config.yml</code> 的 <code>url</code> 还是旧域名</td>
+<td>改 <code>url</code> 并重新生成</td>
+</tr>
+<tr>
+<td>PowerShell 提示「请为以下参数提供值: Uri」</td>
+<td><code>curl</code> 是 <code>Invoke-WebRequest</code> 的别名，不认 <code>-I</code></td>
+<td>用 <code>curl.exe</code></td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code> 报语法错误</td>
+<td>Windows PowerShell 5.1 不支持 <code>&amp;&amp;</code></td>
+<td>用 <code>;</code> 分隔</td>
+</tr>
+<tr>
+<td><code>hexo</code> 找不到命令</td>
+<td>全局 <code>hexo-cli</code> 不在 PATH</td>
+<td>用 <code>npx hexo ...</code> 或 <code>npm run build</code></td>
+</tr>
+<tr>
+<td><code>CNAME</code> 内容是乱码</td>
+<td>写成了 UTF-16 + BOM</td>
+<td><code>Set-Content -Encoding ascii -NoNewline</code> 重写</td>
+</tr>
+<tr>
+<td>本机 502 &#x2F; TLS 失败，别人正常</td>
+<td>本地代理缓存了该域名的旧解析</td>
+<td><code>ipconfig /flushdns</code>、重启代理、或加直连规则</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>判断”卡在哪一层”的通用顺序：<strong>DNS</strong>（<code>dig</code>）→ <strong>GitHub 侧域名状态</strong>（设置页）→ <strong>证书</strong>（<code>curl -vI</code>）→ <strong>页面内容</strong>（<code>curl -s | grep</code>）。</p>
+</blockquote>
+<hr>
+<h2 id="5-关键节点问题记录"><a href="#5-关键节点问题记录" class="headerlink" title="5. 关键节点问题记录"></a>5. 关键节点问题记录</h2><blockquote>
+<p>你当时在部署过程中问过的问题，以及最终成立的结论。</p>
+</blockquote>
+<h3 id="5-1-域名怎么换、要不要写跳转"><a href="#5-1-域名怎么换、要不要写跳转" class="headerlink" title="5.1 域名怎么换、要不要写跳转"></a>5.1 域名怎么换、要不要写跳转</h3><p><strong>问</strong>：<code>https://eggle0v0.github.io/</code> 转到 <code>blog.eggle0v0.org</code>，需要什么步骤？</p>
+<p><strong>结论</strong>：GitHub Pages 自带 301，不需要写跳转代码、不需要反代。只需「灰云 CNAME + 仓库设置里填域名」。</p>
+<h3 id="5-2-记录明明是对的，GitHub-却说解析失败"><a href="#5-2-记录明明是对的，GitHub-却说解析失败" class="headerlink" title="5.2 记录明明是对的，GitHub 却说解析失败"></a>5.2 记录明明是对的，GitHub 却说解析失败</h3><p><strong>问</strong>：（截图里 CNAME 正确，但 GitHub 报 <code>InvalidDNSError</code>）</p>
+<p><strong>结论</strong>：域名刚注册时，递归 DNS 会缓存 NXDOMAIN（负缓存 30 分钟）。<strong>配置不用改，等缓存过期、反复点 Check again。</strong></p>
+<h3 id="5-3-PowerShell-里的-curl-不是-curl"><a href="#5-3-PowerShell-里的-curl-不是-curl" class="headerlink" title="5.3 PowerShell 里的 curl 不是 curl"></a>5.3 PowerShell 里的 curl 不是 curl</h3><p><strong>问</strong>：终端提示「位于命令管道位置 1 的 cmdlet Invoke-WebRequest &#x2F; 请为以下参数提供值: Uri:」</p>
+<p><strong>结论</strong>：PowerShell 把 <code>curl</code> 别名成 <code>Invoke-WebRequest</code>，不认 <code>-I</code>。<strong>验 HTTP 头一律写 <code>curl.exe</code>。</strong></p>
+<h3 id="5-4-部署时发现命令都不认识"><a href="#5-4-部署时发现命令都不认识" class="headerlink" title="5.4 部署时发现命令都不认识"></a>5.4 部署时发现命令都不认识</h3><p><strong>问</strong>：「太久没更新我已经都快忘记了😅」</p>
+<p><strong>结论</strong>：两个独立问题 —— PowerShell 5.1 不认 <code>&amp;&amp;</code>（用 <code>;</code>）；全局 <code>hexo</code> 不在 PATH（用 <code>npx hexo</code>，npm 会把 <code>node_modules\.bin</code> 加进 PATH）。</p>
+<h3 id="5-5-source-CNAME-写成了乱码"><a href="#5-5-source-CNAME-写成了乱码" class="headerlink" title="5.5 source/CNAME 写成了乱码"></a>5.5 <code>source/CNAME</code> 写成了乱码</h3><p><strong>问</strong>：按 <code>echo ... &gt; source/CNAME</code> 写完，GitHub 读出来是乱码。</p>
+<p><strong>结论</strong>：PowerShell 5.1 的 <code>&gt;</code> 默认输出 <strong>UTF-16 LE + BOM</strong>。CNAME 必须是纯 ASCII，用 <code>Set-Content -Encoding ascii -NoNewline</code>。</p>
+<h3 id="5-6-Redirect-Rule-报-Expected-but-got"><a href="#5-6-Redirect-Rule-报-Expected-but-got" class="headerlink" title="5.6 Redirect Rule 报 Expected &#39;{&#39; but got &#39;%&#39;"></a>5.6 Redirect Rule 报 <code>Expected &#39;&#123;&#39; but got &#39;%&#39;</code></h3><p><strong>问</strong>：<code>wildcard_replace(... r&quot;https://blog.eggle0v0.org/$%7B1%7D&quot;) ... invalid value of argument #2</code></p>
+<p><strong>结论</strong>：Dashboard 的通配符表单把 <code>$&#123;1&#125;</code> 的花括号 URL 编码成 <code>%7B</code> &#x2F; <code>%7D</code> 再提交，后端解析失败。<strong>改用 Custom filter expression + Dynamic：<code>concat(&quot;https://blog.eggle0v0.org&quot;, http.request.uri.path)</code></strong>，完全避开转义。</p>
+<h3 id="5-7-匹配条件填进了-URL-框"><a href="#5-7-匹配条件填进了-URL-框" class="headerlink" title="5.7 匹配条件填进了 URL 框"></a>5.7 匹配条件填进了 URL 框</h3><p><strong>问</strong>：（截图里 URL 框填的是 <code>(http.host eq &quot;eggle0v0.org&quot;)</code>）</p>
+<p><strong>结论</strong>：Redirect Rule 是「条件 → 动作」两段式。<strong><code>When incoming requests match</code> 回答”什么时候跳”，URL &#x2F; Target 回答”跳到哪”。</strong></p>
+<h3 id="5-8-规则配好了却完全不触发"><a href="#5-8-规则配好了却完全不触发" class="headerlink" title="5.8 规则配好了却完全不触发"></a>5.8 规则配好了却完全不触发</h3><p><strong>问</strong>：规则已保存，但打开域名还是连不上。</p>
+<p><strong>结论</strong>：Redirect Rule 只处理「已经进到 Cloudflare 边缘」的请求。<strong>apex 必须先有一条橙色云的 A 记录</strong>（<code>192.0.2.1</code> 占位即可），否则请求根本到不了规则引擎。</p>
+<h3 id="5-9-本机-502，别人却正常"><a href="#5-9-本机-502，别人却正常" class="headerlink" title="5.9 本机 502，别人却正常"></a>5.9 本机 502，别人却正常</h3><p><strong>问</strong>：本机访问域名报 502 &#x2F; TLS 握手失败。</p>
+<p><strong>结论</strong>：本机代理缓存了该域名之前的「不存在」结果。<strong>用 <code>--connect-to</code> 跳过代理 DNS 做对照实验</strong>，直连正常即证明是本地缓存；<code>ipconfig /flushdns</code> 或重启代理解决。</p>
+<hr>
+<h2 id="6-配图清单"><a href="#6-配图清单" class="headerlink" title="6. 配图清单"></a>6. 配图清单</h2><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>文件</th>
+<th>拍什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1-1</td>
+<td><code>images/01/01-01-dns-cname.png</code></td>
+<td>Cloudflare DNS 里 <code>blog</code> 的 CNAME（灰云）</td>
+</tr>
+<tr>
+<td>1-2</td>
+<td><code>images/01/01-02-github-pages-domain.png</code></td>
+<td>GitHub Pages 设置页：Custom domain + DNS check successful + Enforce HTTPS</td>
+</tr>
+<tr>
+<td>1-3</td>
+<td><code>images/01/01-03-hexo-cname.png</code></td>
+<td>Hexo 源目录 <code>source/CNAME</code> 与 <code>_config.yml</code> 的 <code>url</code></td>
+</tr>
+<tr>
+<td>1-4</td>
+<td><code>images/01/01-04-verify.png</code></td>
+<td><code>curl.exe</code> 验证的 301 &#x2F; 200 输出</td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="7-我的理解（自留区）"><a href="#7-我的理解（自留区）" class="headerlink" title="7. 我的理解（自留区）"></a>7. 我的理解（自留区）</h2><blockquote>
+<p>✍️ 建议按这三问写：</p>
+<ol>
+<li>这一步在整条链路里负责什么？</li>
+<li>不做会怎样？（写失败现象）</li>
+<li>下次遇到类似情况，第一眼该看哪里？</li>
+</ol>
+<p>段落占位：</p>
+<ul>
+<li>关于「灰云 vs 橙云」：</li>
+<li>关于「CNAME 为什么必须进版本库」：</li>
+<li>关于「301 的缓存」：</li>
+<li>这次最想记住的一条：</li>
+</ul>
+</blockquote>
+<hr>
+<h2 id="8-日常发布"><a href="#8-日常发布" class="headerlink" title="8. 日常发布"></a>8. 日常发布</h2><figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> D:\code\own_web\blog_hexo\hexo</span><br><span class="line">npx hexo new post <span class="string">&quot;标题&quot;</span></span><br><span class="line">npx hexo clean; npx hexo generate; npx hexo deploy</span><br></pre></td></tr></table></figure>
+
+<p>或直接 <code>npm run clean; npm run build; npm run deploy</code>。</p>
+<p><code>CNAME</code> 永远留在 <code>source/</code> 里，跟着每次构建输出，不需要再管。</p>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org">菜菜菜鸡_蛋</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/">https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.eggle0v0.org" target="_blank">EGG-ss Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0/">部署手记</a><a class="post-meta__tags" href="/tags/DeepSeek-Harness/">DeepSeek Harness</a><a class="post-meta__tags" href="/tags/Hexo/">Hexo</a><a class="post-meta__tags" href="/tags/GitHub-Pages/">GitHub Pages</a></div><div class="post-share"><div class="social-share" data-image="/./img/avatar.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="Beekeeper 完整学习笔记（原文对照＋中文详解）"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">Beekeeper 完整学习笔记（原文对照＋中文详解）</div></div><div class="info-2"><div class="info-item-1">AI 编写声明：本文由 Gemini 编写整理。   说明：本笔记整理自笔记本中除「双语笔记导出对话」外的所有历史学习记录，采用「上方英文原文&#x2F;官方规则 + 下方中文讲解」的结构，分为 Part 1（CA&#x2F;AU 三模型任务与测验） 与 Part 2（UK 双模型 12 步流程与速查） 两大部分，并在对应章节嵌入了 4 张核心考点速查图辅助复习。  Part 1：CA &#x2F; AU 三模型任务、评分流程（Steps 3–8）与测验解析1.1 任务准备与执行（Phase 1: Task Preparation &amp; Execution）Original &#x2F; Key Terms Task Attachments: Ignore attachment_link (empty by default in CA&#x2F;AU batches). Follow required_artifacts. Create realistic local files (local names, CAD&#x2F;AUD, local format) and...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判断当前状态”的对照表。 第 9 节记录新 Ubuntu 迁移时不需要 API key 的环境准备：云端代码编辑环境与 API 代理。   0. 最终状态   项 最终值    主站 https://eggle0v0.org（Worker eggle0v0-home）   状态接口 https://eggle0v0.org/api/status   托管形态 Workers + Static Assets（一个 Worker 同时给静态页和 API），不是 Pages   自动部署 Workers Builds：push 到 main → npx wrangler...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判断当前状态”的对照表。 第 9 节记录新 Ubuntu 迁移时不需要 API key 的环境准备：云端代码编辑环境与 API 代理。   0. 最终状态   项 最终值    主站 https://eggle0v0.org（Worker eggle0v0-home）   状态接口 https://eggle0v0.org/api/status   托管形态 Workers + Static Assets（一个 Worker 同时给静态页和 API），不是 Pages   自动部署 Workers Builds：push 到 main → npx wrangler...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 目标：在一台全新的 Ubuntu 上安装 DeepSeek Harness（DSH），把 https://dsh.eggle0v0.org/ 的远程访问搭起来，作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。 不迁移旧聊天、不复制旧 ~/.dsh；新机重新生成密码、隧道 token、注入 cookie 和 API key。 主页 Worker 与 DSH 的联动见 02-homepage-cloudflare-workers.md。   0. 最终架构12345678910111213141516171819202122手机 / 外网浏览器   │  https://dsh.eggle0v0.org/   ▼Cloudflare 边缘（DNS 由 Tunnel Route 自动创建）   │  [门 1] Cloudflare Access：邮箱 One-time PIN + 邮箱白名单   ▼Cloudflare...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署手记 · 索引</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本索引由 AI 助手 DeepSeek Harness（DSH）编写整理。  三套部署，三条独立的链路，共用同一个域名 eggle0v0.org。    篇 主题 对外地址 托管方式 成本    01 博客 Hexo 静态博客换自定义域名 blog.eggle0v0.org GitHub Pages 0   02 主页 个人网关 + 子域状态灯 eggle0v0.org Cloudflare Workers 0   03 全新 Ubuntu 部署 在新 Ubuntu 上从零安装全新 DSH 并重建整套 DSH 远程访问 dsh.eggle0v0.org 全新 DSH + Cloudflare Tunnel + Caddy + Access 0    整体架构12345678910111213141516flowchart LR    U[浏览器 / 手机] --&gt; CF[Cloudflare 边缘]    CF --&gt;|eggle0v0.org| W[Worker&lt;br/&gt;eggle0v0-home]    W --&gt;|静态页 +...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">菜菜菜鸡_蛋</div><div class="author-info-description">では、ゲームを始めましょう</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">我很懒，什么都不写</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#0-%E6%9C%80%E7%BB%88%E7%8A%B6%E6%80%81"><span class="toc-number">1.</span> <span class="toc-text">0. 最终状态</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%93%E5%89%8D%E7%8A%B6%E6%80%81%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD%EF%BC%88%E4%B8%80%E6%9D%A1%E5%91%BD%E4%BB%A4%EF%BC%89"><span class="toc-number">1.1.</span> <span class="toc-text">当前状态怎么判断（一条命令）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E5%8E%9F%E7%90%86%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E9%9C%80%E8%A6%81%E5%86%99%E8%B7%B3%E8%BD%AC%E4%BB%A3%E7%A0%81"><span class="toc-number">2.</span> <span class="toc-text">1. 原理：为什么不需要写跳转代码</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%89%8D%E7%BD%AE%E6%9D%A1%E4%BB%B6"><span class="toc-number">3.</span> <span class="toc-text">2. 前置条件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E6%AD%A5%E9%AA%A4"><span class="toc-number">4.</span> <span class="toc-text">3. 步骤</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-1%EF%BD%9CCloudflare-%E5%8A%A0-CNAME%EF%BC%88%E7%81%B0%E4%BA%91%EF%BC%89"><span class="toc-number">4.1.</span> <span class="toc-text">步骤 1｜Cloudflare 加 CNAME（灰云）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-2%EF%BD%9CGitHub-%E4%BB%93%E5%BA%93%E5%A1%AB%E8%87%AA%E5%AE%9A%E4%B9%89%E5%9F%9F%E5%90%8D"><span class="toc-number">4.2.</span> <span class="toc-text">步骤 2｜GitHub 仓库填自定义域名</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-3%EF%BD%9C%E6%8A%8A-CNAME-%E6%94%BE%E8%BF%9B-Hexo-%E6%BA%90%E7%9B%AE%E5%BD%95"><span class="toc-number">4.3.</span> <span class="toc-text">步骤 3｜把 CNAME 放进 Hexo 源目录</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%AA%A4-4%EF%BD%9C%E9%AA%8C%E8%AF%81%E6%95%B4%E6%9D%A1%E9%93%BE%E8%B7%AF"><span class="toc-number">4.4.</span> <span class="toc-text">步骤 4｜验证整条链路</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E7%8A%B6%E6%80%81%E5%88%A4%E6%96%AD%E6%80%BB%E8%A1%A8"><span class="toc-number">5.</span> <span class="toc-text">4. 状态判断总表</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%85%B3%E9%94%AE%E8%8A%82%E7%82%B9%E9%97%AE%E9%A2%98%E8%AE%B0%E5%BD%95"><span class="toc-number">6.</span> <span class="toc-text">5. 关键节点问题记录</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#5-1-%E5%9F%9F%E5%90%8D%E6%80%8E%E4%B9%88%E6%8D%A2%E3%80%81%E8%A6%81%E4%B8%8D%E8%A6%81%E5%86%99%E8%B7%B3%E8%BD%AC"><span class="toc-number">6.1.</span> <span class="toc-text">5.1 域名怎么换、要不要写跳转</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-2-%E8%AE%B0%E5%BD%95%E6%98%8E%E6%98%8E%E6%98%AF%E5%AF%B9%E7%9A%84%EF%BC%8CGitHub-%E5%8D%B4%E8%AF%B4%E8%A7%A3%E6%9E%90%E5%A4%B1%E8%B4%A5"><span class="toc-number">6.2.</span> <span class="toc-text">5.2 记录明明是对的，GitHub 却说解析失败</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-3-PowerShell-%E9%87%8C%E7%9A%84-curl-%E4%B8%8D%E6%98%AF-curl"><span class="toc-number">6.3.</span> <span class="toc-text">5.3 PowerShell 里的 curl 不是 curl</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-4-%E9%83%A8%E7%BD%B2%E6%97%B6%E5%8F%91%E7%8E%B0%E5%91%BD%E4%BB%A4%E9%83%BD%E4%B8%8D%E8%AE%A4%E8%AF%86"><span class="toc-number">6.4.</span> <span class="toc-text">5.4 部署时发现命令都不认识</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-5-source-CNAME-%E5%86%99%E6%88%90%E4%BA%86%E4%B9%B1%E7%A0%81"><span class="toc-number">6.5.</span> <span class="toc-text">5.5 source&#x2F;CNAME 写成了乱码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-6-Redirect-Rule-%E6%8A%A5-Expected-but-got"><span class="toc-number">6.6.</span> <span class="toc-text">5.6 Redirect Rule 报 Expected &#39;{&#39; but got &#39;%&#39;</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-7-%E5%8C%B9%E9%85%8D%E6%9D%A1%E4%BB%B6%E5%A1%AB%E8%BF%9B%E4%BA%86-URL-%E6%A1%86"><span class="toc-number">6.7.</span> <span class="toc-text">5.7 匹配条件填进了 URL 框</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-8-%E8%A7%84%E5%88%99%E9%85%8D%E5%A5%BD%E4%BA%86%E5%8D%B4%E5%AE%8C%E5%85%A8%E4%B8%8D%E8%A7%A6%E5%8F%91"><span class="toc-number">6.8.</span> <span class="toc-text">5.8 规则配好了却完全不触发</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-9-%E6%9C%AC%E6%9C%BA-502%EF%BC%8C%E5%88%AB%E4%BA%BA%E5%8D%B4%E6%AD%A3%E5%B8%B8"><span class="toc-number">6.9.</span> <span class="toc-text">5.9 本机 502，别人却正常</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E9%85%8D%E5%9B%BE%E6%B8%85%E5%8D%95"><span class="toc-number">7.</span> <span class="toc-text">6. 配图清单</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%88%91%E7%9A%84%E7%90%86%E8%A7%A3%EF%BC%88%E8%87%AA%E7%95%99%E5%8C%BA%EF%BC%89"><span class="toc-number">8.</span> <span class="toc-text">7. 我的理解（自留区）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E6%97%A5%E5%B8%B8%E5%8F%91%E5%B8%83"><span class="toc-number">9.</span> <span class="toc-text">8. 日常发布</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引">部署手记 · 索引</a><time datetime="2026-12-21T17:35:00.000Z" title="发表于 2026-12-22 01:35:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</a><time datetime="2026-12-21T17:34:00.000Z" title="发表于 2026-12-22 01:34:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</a><time datetime="2026-12-21T17:33:00.000Z" title="发表于 2026-12-22 01:33:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</a><time datetime="2026-12-21T17:32:00.000Z" title="发表于 2026-12-22 01:32:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="Beekeeper 完整学习笔记（原文对照＋中文详解）">Beekeeper 完整学习笔记（原文对照＋中文详解）</a><time datetime="2026-12-20T15:35:00.000Z" title="发表于 2026-12-20 23:35:00">2026-12-20</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div id="footer-wrap"><div class="copyright">&copy;2019 - 2026 By 菜菜菜鸡_蛋</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>

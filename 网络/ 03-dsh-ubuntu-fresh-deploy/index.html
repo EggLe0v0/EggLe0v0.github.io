@@ -1,0 +1,1202 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access | EGG-ss Blog</title><meta name="author" content="菜菜菜鸡_蛋"><meta name="copyright" content="菜菜菜鸡_蛋"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 目标：在一台全新的 Ubuntu 上安装 DeepSeek Harness（DSH），把 https:&#x2F;&#x2F;dsh.eggle0v0.org&#x2F; 的远程访问搭起来，作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。 不迁移旧聊天、不复制旧 ~&#x2F;.dsh；新机重新生">
+<meta property="og:type" content="article">
+<meta property="og:title" content="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access">
+<meta property="og:url" content="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/index.html">
+<meta property="og:site_name" content="EGG-ss Blog">
+<meta property="og:description" content="作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 目标：在一台全新的 Ubuntu 上安装 DeepSeek Harness（DSH），把 https:&#x2F;&#x2F;dsh.eggle0v0.org&#x2F; 的远程访问搭起来，作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。 不迁移旧聊天、不复制旧 ~&#x2F;.dsh；新机重新生">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://blog.eggle0v0.org/img/avatar.jpg">
+<meta property="article:published_time" content="2026-12-21T17:34:00.000Z">
+<meta property="article:modified_time" content="2026-12-22T01:33:46.264Z">
+<meta property="article:author" content="菜菜菜鸡_蛋">
+<meta property="article:tag" content="部署手记">
+<meta property="article:tag" content="DeepSeek Harness">
+<meta property="article:tag" content="Ubuntu">
+<meta property="article:tag" content="Cloudflare Tunnel">
+<meta property="article:tag" content="Caddy">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://blog.eggle0v0.org/img/avatar.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access",
+  "url": "https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/",
+  "image": "https://blog.eggle0v0.org/img/avatar.jpg",
+  "datePublished": "2026-12-21T17:34:00.000Z",
+  "dateModified": "2026-12-22T01:33:46.264Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "菜菜菜鸡_蛋",
+      "url": "https://blog.eggle0v0.org/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/./img/favicon.jpg"><link rel="canonical" href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!false && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/mycss.css"><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(./img/bg2.png);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">EGG-ss Blog</span></a><a class="nav-page-title" href="/"><span class="site-name">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fa fa-file-text"></i><span> Blog</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/categories/Linux/"><i class="fa-fw fas fa-linux"></i><span> Linux</span></a></li><li><a class="site-page child" href="/categories/%E7%8E%AF%E5%A2%83%E9%85%8D%E7%BD%AE%E4%B8%8E%E4%BD%BF%E7%94%A8/"><i class="fa-fw fas fa-th"></i><span> 环境配置与使用</span></a></li><li><a class="site-page child" href="/categories/Code/"><i class="fa-fw fas fa-code"></i><span> Code</span></a></li><li><a class="site-page child" href="/categories/%E7%BD%91%E7%BB%9C/"><i class="fa-fw fas fa-wifi"></i><span> 网络</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/categories/%E7%94%9F%E6%B4%BB/"><i class="fa-fw fas fa-coffee"></i><span> 生活</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-21T17:34:00.000Z" title="发表于 2026-12-22 01:34:00">2026-12-22</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-22T01:33:46.264Z" title="更新于 2026-12-22 09:33:46">2026-12-22</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E7%BD%91%E7%BB%9C/">网络</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">浏览量:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><blockquote>
+<p><strong>作者声明</strong>：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。</p>
+<p>目标：在一台<strong>全新的 Ubuntu</strong> 上安装 DeepSeek Harness（DSH），把 <code>https://dsh.eggle0v0.org/</code> 的远程访问搭起来，<br>作为手机远程指挥的代码工作台，用来编辑 Google Colab 及其他云端项目的代码。</p>
+<p>不迁移旧聊天、不复制旧 <code>~/.dsh</code>；新机重新生成密码、隧道 token、注入 cookie 和 API key。</p>
+<p>主页 Worker 与 DSH 的联动见 <a href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/">02-homepage-cloudflare-workers.md</a>。</p>
+</blockquote>
+<hr>
+<h2 id="0-最终架构"><a href="#0-最终架构" class="headerlink" title="0. 最终架构"></a>0. 最终架构</h2><figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line">手机 / 外网浏览器</span><br><span class="line">   │  https://dsh.eggle0v0.org/</span><br><span class="line">   ▼</span><br><span class="line">Cloudflare 边缘（DNS 由 Tunnel Route 自动创建）</span><br><span class="line">   │  [门 1] Cloudflare Access：邮箱 One-time PIN + 邮箱白名单</span><br><span class="line">   ▼</span><br><span class="line">Cloudflare Tunnel（本机主动出站，不需要公网 IP / 端口转发）</span><br><span class="line">   │</span><br><span class="line">   ▼</span><br><span class="line">cloudflared（系统服务，token 模式）</span><br><span class="line">   │  ingress: dsh.eggle0v0.org → http://127.0.0.1:8080</span><br><span class="line">   ▼</span><br><span class="line">Caddy（用户服务，127.0.0.1:8080）</span><br><span class="line">   │  [门 2] Basic Auth</span><br><span class="line">   │  dsh_remember：1 小时内免重复输密码</span><br><span class="line">   │  header_up Cookie &#123;env.DSH_COOKIE&#125;：替用户注入 DSH 会话</span><br><span class="line">   │  reverse_proxy → 127.0.0.1:3080</span><br><span class="line">   ▼</span><br><span class="line">DSH Web（127.0.0.1:3080，由 dsh-public 启动）</span><br><span class="line">   --host 127.0.0.1 --port 3080</span><br><span class="line">   --trusted-host dsh.eggle0v0.org</span><br><span class="line">   --public-url https://dsh.eggle0v0.org/</span><br></pre></td></tr></table></figure>
+
+<h3 id="端口与自启"><a href="#端口与自启" class="headerlink" title="端口与自启"></a>端口与自启</h3><table>
+<thead>
+<tr>
+<th>组件</th>
+<th>监听&#x2F;位置</th>
+<th>自启方式</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>cloudflared</td>
+<td>系统服务 <code>cloudflared.service</code></td>
+<td>✅ 系统启动即起</td>
+</tr>
+<tr>
+<td>Caddy</td>
+<td><code>127.0.0.1:8080</code>，用户服务 <code>caddy-dsh.service</code></td>
+<td>✅ 需用户登录；建议 <code>enable-linger</code></td>
+</tr>
+<tr>
+<td>DSH Web</td>
+<td><code>127.0.0.1:3080</code>，手动 <code>dsh-public</code></td>
+<td>❌ 默认手动；可自行做用户服务</td>
+</tr>
+<tr>
+<td>cookie 刷新</td>
+<td><code>dsh-cookie-refresh.timer</code>，每周</td>
+<td>✅ enable 后生效</td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>DSH 默认手动启动。如果希望无人值守，可以做一个 <code>dsh-web.service</code>，<br>但必须先把 <code>pnpm</code> &#x2F; Node 的 PATH、工作目录、环境变量都配进 unit，并在新机验证过再启用。</p>
+</blockquote>
+<hr>
+<h2 id="1-部署目标与边界"><a href="#1-部署目标与边界" class="headerlink" title="1. 部署目标与边界"></a>1. 部署目标与边界</h2><h3 id="1-1-这次部署要做什么"><a href="#1-1-这次部署要做什么" class="headerlink" title="1.1 这次部署要做什么"></a>1.1 这次部署要做什么</h3><ul>
+<li>在一台全新的 Ubuntu 上安装 DSH Web；</li>
+<li>通过 Cloudflare Tunnel + Caddy + Access 提供手机&#x2F;外网远程访问；</li>
+<li>手机打开 DSH 后，让 agent 在新 Ubuntu 上执行命令、读写文件、跑脚本；</li>
+<li>编辑本地代码仓库，再通过 Git &#x2F; Google Drive &#x2F; SSH 与 Google Colab、云主机、GitHub 等同步。</li>
+</ul>
+<p><strong>不迁移旧聊天</strong>：新机不要复制旧的 <code>~/.dsh/sessions</code>、旧 <code>.credentials.yaml</code>、旧 cookie 或旧 Caddy 配置。<br>在 <code>Settings → Models</code> 重新添加 API key，在界面里重新选择 workspace 即可。</p>
+<h3 id="1-2-云端代码编辑的推荐方式"><a href="#1-2-云端代码编辑的推荐方式" class="headerlink" title="1.2 云端代码编辑的推荐方式"></a>1.2 云端代码编辑的推荐方式</h3><p>DSH 是运行在 Ubuntu 上的 agent，<strong>不是 Google Colab 的网页界面，也不能替你完成 Google 登录</strong>。推荐：</p>
+<ol>
+<li><strong>Git（首选）</strong>：本地 Ubuntu 维护仓库 → DSH 改代码 → <code>git commit/push</code> → Colab 里 clone&#x2F;pull。</li>
+<li><strong>Google Drive</strong>：用 <code>rclone</code> 把本地目录同步到 <code>Colab Notebooks</code>，Colab 挂载 Drive 后读取。</li>
+<li><strong>云服务器</strong>：本地 Git 仓库 + SSH&#x2F;rsync 部署；云上运行环境不要依赖临时文件。</li>
+<li><strong><code>.ipynb</code></strong>：DSH 可以编辑，但建议把逻辑放进 <code>.py</code> 模块，notebook 只保留运行入口。</li>
+</ol>
+<h3 id="1-3-安全边界（先读再部署）"><a href="#1-3-安全边界（先读再部署）" class="headerlink" title="1.3 安全边界（先读再部署）"></a>1.3 安全边界（先读再部署）</h3><p>DSH Web 的认证不是“多人权限系统”。能进入 DSH Web 的人，等于以运行 DSH 的 Linux 用户身份执行命令，<br>可以读取该用户的 <code>~/.dsh/.credentials.yaml</code>、历史会话、项目文件，以及该用户能访问的云资源和 SSH key。</p>
+<ul>
+<li>Cloudflare Access 控制“谁能进”；</li>
+<li>Caddy 密码控制“过第一道门后还要再过一关”；</li>
+<li>它们都<strong>不限制</strong>进来后能做什么；</li>
+<li>要是只给自己或极少数信任的人用；给朋友用时建议独立 Linux 用户 + 独立 <code>DSH_HOME</code> + 独立 API key，按需单独授权；</li>
+<li>不要把 API key、隧道 token、bcrypt 哈希、cookie、<code>?token=</code> 网址写进文档、截图、Git 或公开聊天。</li>
+</ul>
+<hr>
+<h2 id="2-新-Ubuntu-基础准备"><a href="#2-新-Ubuntu-基础准备" class="headerlink" title="2. 新 Ubuntu 基础准备"></a>2. 新 Ubuntu 基础准备</h2><p>假设：Ubuntu 22.04&#x2F;24.04、有 sudo、以普通用户 <code>lok</code> 操作。替换为自己的用户名即可。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> apt update</span><br><span class="line"><span class="built_in">sudo</span> apt install -y git curl ca-certificates build-essential python3 python3-yaml openssl</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>sudo apt update</code>：只刷新 apt 的软件包索引，让系统知道仓库里有哪些最新版本；<strong>不会升级已安装的软件</strong>。</li>
+<li><code>sudo apt install -y ...</code>：安装下面这些基础依赖；<code>-y</code> 表示自动确认安装，不需要逐个按 <code>y</code>。它<strong>不是安装 DSH</strong>，DSH 在下一节用 Node&#x2F;pnpm 或 npm 安装。</li>
+<li>这些包各自的作用：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>为什么需要</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>git</code></td>
+<td>拉取 DSH 源码；管理项目&#x2F;代码仓库；后面编辑 GitHub 和云端代码时用来 clone、commit、push</td>
+</tr>
+<tr>
+<td><code>curl</code></td>
+<td>下载 NodeSource 脚本、Caddy、cloudflared 等文件；也用于测试 HTTP&#x2F;Tunnel&#x2F;Caddy&#x2F;Access 的响应</td>
+</tr>
+<tr>
+<td><code>ca-certificates</code></td>
+<td>提供根证书信任库，让 <code>curl</code>、<code>git</code>、npm 能正常验证 HTTPS 站点</td>
+</tr>
+<tr>
+<td><code>build-essential</code></td>
+<td>包含 gcc&#x2F;g++&#x2F;make 等编译工具，供 npm&#x2F;pnpm 安装带原生编译依赖的包时使用</td>
+</tr>
+<tr>
+<td><code>python3</code></td>
+<td>运行后续的 <code>dsh-cookie-refresh</code> 脚本以及其他 Python 工具</td>
+</tr>
+<tr>
+<td><code>python3-yaml</code></td>
+<td>提供 Python 的 <code>yaml</code> 模块；<code>dsh-cookie-refresh</code> 要读取 <code>~/.dsh/.credentials.yaml</code>，缺少它会报 <code>ModuleNotFoundError: No module named &#39;yaml&#39;</code></td>
+</tr>
+<tr>
+<td><code>openssl</code></td>
+<td>命令行证书&#x2F;密钥工具，也用于生成随机 token、检查 TLS&#x2F;证书等</td>
+</tr>
+</tbody></table>
+<p>安装后可以检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git --version</span><br><span class="line">curl --version | <span class="built_in">head</span> -1</span><br><span class="line">python3 -c <span class="string">&#x27;import yaml; print(&quot;PyYAML OK&quot;)&#x27;</span></span><br><span class="line">openssl version</span><br></pre></td></tr></table></figure>
+
+<p>DSH 当前仓库要求 <strong>Node.js &gt;&#x3D; 24.9.0</strong>，<code>packageManager</code> 是 <code>pnpm@11.28.5</code>。Node 22 不满足要求（会打印 engine 警告）；新机建议直接安装 Node 24。<br>下面的 <code>nodejs</code> 是运行 DSH 和 npm&#x2F;pnpm 的 JavaScript 运行时，<code>pnpm</code> 是安装 DSH 依赖、构建和启动 DSH 的包管理器：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 方式 A：NodeSource</span></span><br><span class="line">curl -fsSL https://deb.nodesource.com/setup_24.x | <span class="built_in">sudo</span> -E bash -</span><br><span class="line"><span class="built_in">sudo</span> apt install -y nodejs</span><br><span class="line"><span class="built_in">sudo</span> npm install -g pnpm@11.28.5</span><br><span class="line"></span><br><span class="line">node -v        <span class="comment"># 需要 &gt;= v24.9.0</span></span><br><span class="line">pnpm -v        <span class="comment"># 11.28.5</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">mkdir</span> -p <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin&quot;</span> <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 按实际位置填写：Harness 源码目录不要求在 $HOME 下</span></span><br><span class="line"><span class="built_in">export</span> DSH_CHECKOUT=<span class="string">&quot;/path/to/deepseek-harness&quot;</span></span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>注意：<code>DSH_CHECKOUT</code> 是 <strong>Harness 源码所在的绝对路径</strong>，不要求放在 <code>/home/用户</code> 下。<br>这个 <code>export</code> 只在当前终端有效；新开终端、写进脚本或 systemd unit 时，要重新设置或直接写实际绝对路径。<br><code>dsh-public</code>、systemd unit 以及后面所有命令都要替换成你自己的真实路径。</p>
+</blockquote>
+<p>如果 NodeSource 不可用，也可以用 nvm 安装 Node 24，然后 <code>npm install -g pnpm@11.28.5</code>；<br>关键是新机的 <code>node -v</code> 要满足要求，并且 <code>pnpm</code> 在 PATH 里。</p>
+<blockquote>
+<p>云端代码编辑环境与 API 代理不依赖 API key，统一记录在第 02 篇的 <a href="02-homepage-cloudflare-workers.md#9-%E8%BF%81%E7%A7%BB%E7%8E%AF%E5%A2%83%E5%87%86%E5%A4%87%E4%B8%8D%E9%9C%80%E8%A6%81-api-key">第 9 节</a>。</p>
+</blockquote>
+<hr>
+<h2 id="3-全新安装-DSH"><a href="#3-全新安装-DSH" class="headerlink" title="3. 全新安装 DSH"></a>3. 全新安装 DSH</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">git <span class="built_in">clone</span> https://github.com/deepseek-ai/deepseek-harness.git <span class="string">&quot;<span class="variable">$DSH_CHECKOUT</span>&quot;</span></span><br><span class="line"><span class="built_in">cd</span> <span class="string">&quot;<span class="variable">$DSH_CHECKOUT</span>&quot;</span></span><br><span class="line">pnpm install</span><br><span class="line">pnpm run build</span><br><span class="line">pnpm dsh web --<span class="built_in">help</span> | <span class="built_in">head</span> -20</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p><code>pnpm run build</code> 会准备仓库产物；<code>pnpm dsh web</code> 使用已经构建好的产物。<br>如果只想快速试一下，根 README 也提供 <code>npx @deepseek-ai/dsh web</code>，但本文的脚本和路径按 <strong>源码 checkout</strong> 写法，<br>这样与源码安装、工作区和自定义插件保持一致。</p>
+</blockquote>
+<h3 id="3-1-首次启动：先本地引导，不需要-Caddy-Tunnel"><a href="#3-1-首次启动：先本地引导，不需要-Caddy-Tunnel" class="headerlink" title="3.1 首次启动：先本地引导，不需要 Caddy&#x2F;Tunnel"></a>3.1 首次启动：先本地引导，不需要 Caddy&#x2F;Tunnel</h3><blockquote>
+<p><strong>顺序说明</strong>：这一步只用来生成 <code>~/.dsh</code>（会话签名密钥、profile、凭据）并在界面里填 API key。<br>此时 <strong>Caddy 和 Cloudflare Tunnel 还没配好，不能访问公网域名</strong>，也不需要访问公网域名。<br>首次启动只绑定 <code>127.0.0.1:3080</code>，通过本机浏览器或 SSH 端口转发访问。</p>
+</blockquote>
+<blockquote>
+<p><strong>重要：通过 SSH 才能访问本机 3080。</strong> DSH 只监听 Ubuntu 的 <code>127.0.0.1:3080</code>，不是 <code>0.0.0.0</code>，所以：</p>
+<ul>
+<li>Ubuntu 本机浏览器可以直接访问它；</li>
+<li>Windows&#x2F;局域网设备不能直接访问；Windows 必须先用 Xshell 或 <code>ssh -L</code> 建好本地端口转发，Windows 上才会有 <code>127.0.0.1:3080</code> 监听；</li>
+<li>Windows 上 <code>netstat -ano | findstr :3080</code> 没有输出（或浏览器显示 <code>ERR_CONNECTION_REFUSED</code>）就说明 SSH 隧道还没建立；</li>
+<li>手机&#x2F;外网最终通过 Cloudflare Tunnel → Caddy 访问，不需要直接连 3080。</li>
+</ul>
+</blockquote>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> <span class="string">&quot;<span class="variable">$DSH_CHECKOUT</span>&quot;</span></span><br><span class="line">pnpm dsh web --host 127.0.0.1 --port 3080 --no-open</span><br></pre></td></tr></table></figure>
+
+<p>要求：</p>
+<ol>
+<li>第一次启动后会创建 <code>~/.dsh</code>，并生成浏览器会话签名密钥；</li>
+<li>终端会打印 <code>http://127.0.0.1:3080/?token=...</code>；<code>?token=</code> 是本次进程的临时凭证；</li>
+<li>先保持在运行状态，等第 4~7 节把 Tunnel、Caddy、Access 配好后再重启为公网启动方式；</li>
+<li>不要在公开终端、截图或聊天里贴 <code>?token=</code>。</li>
+</ol>
+<p>访问引导界面：</p>
+<ul>
+<li>如果 Ubuntu 有桌面浏览器：直接打开终端打印的 <code>http://127.0.0.1:3080/?token=...</code>；</li>
+<li>如果在 Windows 上用 Xshell 远程操作：Xshell 只是终端，不会自动把远程的 <code>127.0.0.1:3080</code> 映射到 Windows，需要配置<strong>本地端口转发</strong>；</li>
+<li>在这个引导界面里完成 <code>Settings → Models</code> 添加 API key、选择 workspace。</li>
+</ul>
+<h4 id="从-Windows-浏览器测试（Xshell-端口转发）"><a href="#从-Windows-浏览器测试（Xshell-端口转发）" class="headerlink" title="从 Windows 浏览器测试（Xshell 端口转发）"></a>从 Windows 浏览器测试（Xshell 端口转发）</h4><p>Xshell 的端口转发设置在不同版本中可能叫 <strong>隧道 &#x2F; Tunneling &#x2F; 连接 → SSH → 隧道</strong>：</p>
+<ol>
+<li>打开该会话的<strong>属性 &#x2F; Session Properties</strong>；</li>
+<li>进入 <strong>连接 → SSH → 隧道 &#x2F; Tunneling</strong>；</li>
+<li>添加一条 <strong>Local（Outgoing &#x2F; 本地）</strong> 规则：</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Source Host &#x2F; 本地主机</td>
+<td><code>127.0.0.1</code> 或留空</td>
+</tr>
+<tr>
+<td>Source Port &#x2F; 本地端口</td>
+<td><code>3080</code>（如果 Windows 上 3080 已被占用，可以改成 <code>13080</code> 等空闲端口）</td>
+</tr>
+<tr>
+<td>Destination Host &#x2F; 目标主机</td>
+<td><code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td>Destination Port &#x2F; 目标端口</td>
+<td><code>3080</code></td>
+</tr>
+<tr>
+<td>Protocol</td>
+<td>TCP</td>
+</tr>
+</tbody></table>
+<ol start="4">
+<li><p>保存并重新连接该会话；<strong>保持 Xshell 窗口连接不断开</strong>；</p>
+</li>
+<li><p>在 Windows PowerShell &#x2F; CMD 确认本地监听已经出现：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netstat <span class="literal">-ano</span> | findstr :<span class="number">3080</span></span><br></pre></td></tr></table></figure>
+
+<p>应看到 <code>TCP 127.0.0.1:3080 ... LISTENING</code>（PID 通常是 Xshell 或 ssh.exe）。如果没有任何输出，说明 Xshell 的隧道没有生效，需要检查规则是否启用并重新连接；</p>
+</li>
+<li><p>在 Windows 浏览器打开：</p>
+</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http://127.0.0.1:3080/?token=...</span><br></pre></td></tr></table></figure>
+
+<p>如果本地端口用了 <code>13080</code>，浏览器就打开：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">http://127.0.0.1:13080/?token=...</span><br></pre></td></tr></table></figure>
+
+<p>如果 Xshell 版本找不到隧道菜单，可以直接在 Windows PowerShell &#x2F; CMD 运行系统自带 SSH：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ssh <span class="literal">-N</span> <span class="literal">-L</span> <span class="number">3080</span>:<span class="number">127.0</span>.<span class="number">0.1</span>:<span class="number">3080</span> 用户名<span class="selector-tag">@</span>新Ubuntu地址</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>-N</code>：只做端口转发，不进入交互 shell；</li>
+<li>这条命令窗口要一直开着；关闭窗口或断开 SSH，转发就停止；</li>
+<li>本地端口冲突时换成 <code>13080</code>：</li>
+</ul>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ssh <span class="literal">-N</span> <span class="literal">-L</span> <span class="number">13080</span>:<span class="number">127.0</span>.<span class="number">0.1</span>:<span class="number">3080</span> 用户名<span class="selector-tag">@</span>新Ubuntu地址</span><br></pre></td></tr></table></figure>
+
+<p>然后在 Windows 浏览器打开 <code>http://127.0.0.1:3080/?token=...</code>（或 <code>http://127.0.0.1:13080/?token=...</code>）。</p>
+<blockquote>
+<p>端口转发成功后，Windows 上的 <code>127.0.0.1:3080</code> 实际连到 Ubuntu 上的 <code>127.0.0.1:3080</code>。<br>这里仍然只用于<strong>首次本地引导&#x2F;API key&#x2F;workspace</strong>；正式公网访问是在第 4~7 节配好 Tunnel、Caddy、Access 后，手机直接访问 <code>https://dsh.eggle0v0.org/</code>。<br>测试时不要关闭运行 DSH 的终端；Ctrl-C 会停止 DSH。</p>
+</blockquote>
+<h4 id="Xshell-转发后仍然出现-forbidden"><a href="#Xshell-转发后仍然出现-forbidden" class="headerlink" title="Xshell 转发后仍然出现 forbidden"></a>Xshell 转发后仍然出现 forbidden</h4><p>先在 Ubuntu 和 Windows 两端分别确认请求到底到了哪一层：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Ubuntu 上：无 token 应返回 401 authentication required，不应是 forbidden</span></span><br><span class="line">curl -i http://127.0.0.1:3080/ | <span class="built_in">head</span> -15</span><br><span class="line"></span><br><span class="line"><span class="comment"># Windows PowerShell / CMD：如果转发正常，也应返回 401（或带 token 的 200）</span></span><br><span class="line">curl.exe -i http://127.0.0.1:3080/ | <span class="built_in">head</span> -15</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>浏览器地址必须是 <code>http://127.0.0.1:3080/?token=...</code>（或本地端口改过的 <code>http://127.0.0.1:13080/?token=...</code>）；<br><strong>不要</strong>用 <code>https://</code>，也不要用公网域名去试本地转发；</li>
+<li>确认 DSH 进程参数带上了 <code>--trusted-host dsh.eggle0v0.org</code>：<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pgrep -af <span class="string">&quot;bin.ts web|dsh web&quot;</span></span><br></pre></td></tr></table></figure>
+如果本地引导时启动命令没有带 <code>--trusted-host</code>，而浏览器&#x2F;Xshell 实际发送的 Host 是<br><code>dsh.eggle0v0.org</code>，DSH 的 Host 校验会返回 403 forbidden。可先用：<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pnpm dsh web --host 127.0.0.1 --port 3080 \</span><br><span class="line">  --trusted-host dsh.eggle0v0.org --no-open</span><br></pre></td></tr></table></figure>
+重新启动；</li>
+<li>确认 Xshell 规则类型是 <strong>Local &#x2F; Outgoing</strong>，不是 Remote；本地端口是 <code>3080</code>，目标是<br><code>127.0.0.1:3080</code>。如果 Windows 上 3080 已被旧程序占用，换 <code>13080</code> 并打开<br><code>http://127.0.0.1:13080/?token=...</code>；</li>
+<li>用无痕窗口打开一次，避免旧 token &#x2F; 旧 cookie &#x2F; 旧页面缓存干扰；</li>
+<li>如果 Ubuntu 本地 <code>curl</code> 是 401&#x2F;200，但 Windows 的 <code>curl.exe</code> 是 403，说明问题在 Xshell 转发或 Windows 上的端口占用；检查 Windows 上 <code>netstat -ano | findstr :3080</code>，并确认 Xshell 会话保持连接。</li>
+</ul>
+<blockquote>
+<p><code>forbidden</code> 是 DSH 的 403，不是 Caddy 的密码错误（Caddy 是 401 Basic），也不是端口没改（端口错通常连接拒绝&#x2F;502）。</p>
+</blockquote>
+<h4 id="端口怎么修改（三处不要混淆）"><a href="#端口怎么修改（三处不要混淆）" class="headerlink" title="端口怎么修改（三处不要混淆）"></a>端口怎么修改（三处不要混淆）</h4><p><strong>改文件位置速查：</strong></p>
+<ul>
+<li><strong>Xshell 本地转发端口</strong>：改 Xshell 会话属性 → 连接 → SSH → 隧道里的 <strong>Local 规则 → Source Port</strong>；不改 Ubuntu 文件。</li>
+<li><strong>DSH 监听端口</strong>：改 <code>~/.local/bin/dsh-public</code> 里的这一行：<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">DSH_PORT=<span class="string">&quot;<span class="variable">$&#123;DSH_PORT:-3080&#125;</span>&quot;</span></span><br></pre></td></tr></table></figure>
+同时改 <code>~/.config/caddy/Caddyfile</code> 里的 <code>reverse_proxy 127.0.0.1:3080 &#123;</code> 为新端口。若使用 <code>~/.config/systemd/user/dsh-web.service</code>，也可在 <code>[Service]</code> 加 <code>Environment=DSH_PORT=新端口</code>。</li>
+<li><strong>Caddy 监听端口</strong>：改 <code>~/.config/caddy/Caddyfile</code> 顶部的 <code>:8080 &#123;</code> 为新端口；如果 Caddy 端口变了，还要在 Cloudflare Dashboard → Tunnel → Routes 改 <code>Service URL</code>。只改 DSH 端口时，Tunnel 的 Route 仍然是 Caddy 的 <code>8080</code>，不用改。</li>
+<li><strong>Cloudflare Tunnel Route</strong>：只在 Caddy 端口或域名变化时改；不要指向 DSH 的 3080。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>要改的端口</th>
+<th>改哪里</th>
+<th>需要同步的地方</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Windows 上 Xshell 的本地转发端口（例如 3080 → 13080）</td>
+<td>Xshell 已保存会话的本地规则 <strong>Source Port &#x2F; 本地端口</strong>；或 SSH 命令左侧端口</td>
+<td>Windows 浏览器地址改为 <code>http://127.0.0.1:13080/?token=...</code></td>
+<td>只是 Windows 入口变了；Ubuntu 的 DSH 仍是 <code>127.0.0.1:3080</code>，DSH&#x2F;Caddy&#x2F;Tunnel 都不需要改。修改后保存会话&#x2F;重连，下次仍生效</td>
+</tr>
+<tr>
+<td>Ubuntu 上 DSH 的监听端口（例如 3080 → 4650）</td>
+<td>永久改：编辑 <code>dsh-public</code> 里的 <code>DSH_PORT=&quot;$&#123;DSH_PORT:-4650&#125;&quot;</code> 默认值（或 systemd unit 的 <code>Environment=DSH_PORT=...</code>）</td>
+<td>Caddyfile 的 <code>reverse_proxy 127.0.0.1:&lt;新端口&gt;</code> 并重启 Caddy；如果还在用 Xshell 直连测试，目标端口也要改成新端口</td>
+<td>DSH 端口变了；如果 Caddy 仍走 8080，Cloudflare Tunnel 的 Route 继续指向 <strong>8080</strong> 不变</td>
+</tr>
+<tr>
+<td>Caddy 的监听端口（例如 8080 → 8081）</td>
+<td>永久改 Caddyfile 的 <code>:8080</code> 为 <code>:8081</code> 并重启 Caddy</td>
+<td>Cloudflare Tunnel Route 的 Service URL 改为 <code>http://127.0.0.1:8081</code></td>
+<td>公网域名不变；DSH 的 3080 不变</td>
+</tr>
+</tbody></table>
+<h4 id="永久修改端口（推荐）"><a href="#永久修改端口（推荐）" class="headerlink" title="永久修改端口（推荐）"></a>永久修改端口（推荐）</h4><p><strong>1. 永久改 Xshell 本地转发端口</strong></p>
+<ol>
+<li>Xshell → 打开该会话属性 → <strong>连接 → SSH → 隧道 &#x2F; Tunneling</strong>；</li>
+<li>编辑现有 <strong>Local</strong> 规则，把 <strong>Source Port &#x2F; 本地端口</strong> 从 <code>3080</code> 改成例如 <code>13080</code>；</li>
+<li>Save，断开后重新连接会话；</li>
+<li>Windows 浏览器访问 <code>http://127.0.0.1:13080/?token=...</code>。</li>
+</ol>
+<p>Xshell 保存的是该会话的转发规则，重新连接后仍会使用 <code>13080</code>；Ubuntu 上的 DSH 仍是 <code>127.0.0.1:3080</code>，不需要改。<br>如果使用 Windows 自带 <code>ssh -L</code>，命令行是临时的，每次启动都要重新敲（或做快捷方式&#x2F;脚本）。</p>
+<p><strong>2. 永久改 Ubuntu 上 DSH 的监听端口</strong></p>
+<p>编辑 <code>~/.local/bin/dsh-public</code>，把默认值改成新端口，例如 <code>4650</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">DSH_PORT=<span class="string">&quot;<span class="variable">$&#123;DSH_PORT:-4650&#125;</span>&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>保存后重启 DSH（先停掉旧进程；如果在用 <code>dsh-web.service</code>，执行 <code>systemctl --user restart dsh-web</code>）。<br>同时把 Caddyfile 里的反向代理目标改成同一端口：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">reverse_proxy 127.0.0.1:4650 &#123;</span><br><span class="line">    header_up Cookie &#123;env.DSH_COOKIE&#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">caddy validate --config <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br><span class="line">systemctl --user restart caddy-dsh</span><br></pre></td></tr></table></figure>
+
+<p>如果用了 systemd 的 <code>dsh-web.service</code>，也可以不改脚本，在 unit 里固定：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[Service]</span></span><br><span class="line"><span class="attr">Environment</span>=DSH_PORT=<span class="number">4650</span></span><br></pre></td></tr></table></figure>
+
+<p>然后 <code>systemctl --user daemon-reload &amp;&amp; systemctl --user restart dsh-web</code>。<br>注意：只执行一次 <code>DSH_PORT=4650 dsh-public</code> 是<strong>临时</strong>的，重启&#x2F;新终端后就回到 3080。</p>
+<p><strong>3. 永久改 Caddy 的监听端口</strong></p>
+<p>编辑 <code>~/.config/caddy/Caddyfile</code> 的第一行 <code>:8080</code> 为例如 <code>:8081</code>：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">:8081 &#123;</span><br><span class="line">    bind 127.0.0.1</span><br><span class="line">    # ...其余不变</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">caddy validate --config <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br><span class="line">systemctl --user restart caddy-dsh</span><br></pre></td></tr></table></figure>
+
+<p>然后在 Cloudflare Tunnel 的 Routes 里把 <code>Service URL</code> 从 <code>http://127.0.0.1:8080</code> 改为 <code>http://127.0.0.1:8081</code>。Cloudflare 路由的修改也是持久的，保存后不需要每次重配。</p>
+<p>验证：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ss -tlnp | grep -E <span class="string">&#x27;3080|4650|8081&#x27;</span>   <span class="comment"># 按你实际改过的端口过滤</span></span><br><span class="line">curl -sI http://127.0.0.1:8081/ | <span class="built_in">head</span> -3</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>任何时候都不要把 Cloudflare Tunnel 的 Route 直接指向 DSH 的 3080；应该指向 Caddy 的 8080（或你改后的 Caddy 端口），否则会绕过密码门。</p>
+</blockquote>
+<blockquote>
+<p>Caddy 注入 cookie 配好（第 6 节）后，用 <code>dsh-public</code> 重启（会带上 <code>--trusted-host</code> 和 <code>--public-url</code>），<br>后续手机&#x2F;公网访问走 <code>https://dsh.eggle0v0.org/</code>，由 Caddy 注入 DSH 会话，不再需要贴 token。</p>
+</blockquote>
+<h3 id="3-2-封装-dsh-public"><a href="#3-2-封装-dsh-public" class="headerlink" title="3.2 封装 dsh-public"></a>3.2 封装 <code>dsh-public</code></h3><blockquote>
+<p><code>dsh-public</code> <strong>不是 DSH 自带命令</strong>，而是这一节创建的个人封装脚本 <code>~/.local/bin/dsh-public</code>。<br><code>--no-open</code> 是 DSH 自带的 <code>dsh web</code> 参数，不是脚本里写死的；脚本最后用 <code>&quot;$@&quot;</code> 把额外参数原样传给 <code>pnpm dsh web</code>。</p>
+</blockquote>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cat</span> &gt; <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/dsh-public&quot;</span> &lt;&lt;<span class="string">&#x27;EOF&#x27;</span></span><br><span class="line"><span class="comment">#!/usr/bin/env bash</span></span><br><span class="line"><span class="built_in">set</span> -euo pipefail</span><br><span class="line"></span><br><span class="line">PUBLIC_HOST=<span class="string">&quot;<span class="variable">$&#123;PUBLIC_HOST:-dsh.eggle0v0.org&#125;</span>&quot;</span></span><br><span class="line">DSH_PORT=<span class="string">&quot;<span class="variable">$&#123;DSH_PORT:-3080&#125;</span>&quot;</span></span><br><span class="line">CHECKOUT=<span class="string">&quot;<span class="variable">$&#123;DSH_CHECKOUT:-/path/to/deepseek-harness&#125;</span>&quot;</span>   <span class="comment"># 改成 Harness 的实际绝对路径</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">cd</span> <span class="string">&quot;<span class="variable">$CHECKOUT</span>&quot;</span></span><br><span class="line"><span class="built_in">exec</span> pnpm dsh web \</span><br><span class="line">  --host 127.0.0.1 \</span><br><span class="line">  --port <span class="string">&quot;<span class="variable">$DSH_PORT</span>&quot;</span> \</span><br><span class="line">  --trusted-host <span class="string">&quot;<span class="variable">$PUBLIC_HOST</span>&quot;</span> \</span><br><span class="line">  --public-url <span class="string">&quot;https://<span class="variable">$PUBLIC_HOST</span>/&quot;</span> \</span><br><span class="line">  <span class="string">&quot;<span class="variable">$@</span>&quot;</span></span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line"><span class="built_in">chmod</span> 700 <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/dsh-public&quot;</span></span><br><span class="line"><span class="built_in">export</span> PATH=<span class="string">&quot;<span class="variable">$HOME</span>/.local/bin:<span class="variable">$PATH</span>&quot;</span>   <span class="comment"># 可写进 ~/.bashrc</span></span><br></pre></td></tr></table></figure>
+
+<h4 id="这个封装脚本在做什么"><a href="#这个封装脚本在做什么" class="headerlink" title="这个封装脚本在做什么"></a>这个封装脚本在做什么</h4><p><code>dsh-public</code> 只是把“进入 Harness 目录 + 带上公网参数启动 DSH Web”封装成一条命令。它<strong>不会</strong>启动 Caddy、Tunnel 或 Access，只是启动 DSH 本身。</p>
+<table>
+<thead>
+<tr>
+<th>脚本内容</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>#!/usr/bin/env bash</code> + <code>set -euo pipefail</code></td>
+<td>让脚本在出错时停止，避免路径写错还继续执行</td>
+</tr>
+<tr>
+<td><code>PUBLIC_HOST=&quot;$&#123;PUBLIC_HOST:-dsh.eggle0v0.org&#125;&quot;</code></td>
+<td>默认公网域名；换域名时可以临时 <code>PUBLIC_HOST=新的域名 dsh-public</code>，但 Caddy&#x2F;Access&#x2F;Tunnel 也要同步改</td>
+</tr>
+<tr>
+<td><code>DSH_PORT=&quot;$&#123;DSH_PORT:-3080&#125;&quot;</code></td>
+<td>DSH 在 Ubuntu 上监听的端口，默认 3080；改这个值时要同步改 Caddyfile 的 <code>reverse_proxy</code> 端口</td>
+</tr>
+<tr>
+<td><code>CHECKOUT=&quot;$&#123;DSH_CHECKOUT:-/path/to/deepseek-harness&#125;&quot;</code></td>
+<td>Harness 源码所在的<strong>绝对路径</strong>；必须替换成实际位置，不要求放在 <code>/home/用户</code> 下。也可以通过 <code>DSH_CHECKOUT</code> 环境变量覆盖</td>
+</tr>
+<tr>
+<td><code>cd &quot;$CHECKOUT&quot;</code></td>
+<td>进入 Harness 源码目录，让 <code>pnpm dsh web</code> 找到当前 checkout 的 <code>package.json</code>、构建产物和 <code>apps/cli</code></td>
+</tr>
+<tr>
+<td><code>exec pnpm dsh web ...</code></td>
+<td>用 <code>pnpm dsh web</code> 替换当前 shell 进程；少一层父进程，Ctrl-C 能直接传给 DSH，也不会多留一个 shell</td>
+</tr>
+<tr>
+<td><code>--host 127.0.0.1</code></td>
+<td>DSH 只监听本机回环；公网只能通过 Caddy&#x2F;Tunnel 进来，不直接暴露到局域网</td>
+</tr>
+<tr>
+<td><code>--port 3080</code></td>
+<td>DSH 的默认 Web 端口；Caddyfile 里的 <code>reverse_proxy</code> 必须是 <code>127.0.0.1:3080</code></td>
+</tr>
+<tr>
+<td><code>--trusted-host &quot;$PUBLIC_HOST&quot;</code></td>
+<td>让 DSH 的 Host&#x2F;Origin 安全校验接受 <code>dsh.eggle0v0.org</code>。缺了它，页面外壳可能能开，但 API&#x2F;WebSocket 会 <strong>403 &#x2F; 一直重连</strong></td>
+</tr>
+<tr>
+<td><code>--public-url &quot;https://$PUBLIC_HOST/&quot;</code></td>
+<td>告诉 DSH 对外展示的 URL（打印 token 链接、运行时上下文等）；它只是“展示地址”，不会自动授予 Host 信任，也不会启动 TLS 或反代</td>
+</tr>
+<tr>
+<td><code>&quot;$@&quot;</code></td>
+<td>把额外参数原样传下去，例如 <code>dsh-public --no-open</code> 或临时加 <code>--port</code>；正常使用可不传</td>
+</tr>
+</tbody></table>
+<table>
+<thead>
+<tr>
+<th>用法</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>dsh-public --no-open</code></td>
+<td>第一次本地引导、<code>tmux</code> 或 systemd 中推荐加 <code>--no-open</code>，避免尝试打开 Ubuntu 桌面浏览器</td>
+</tr>
+<tr>
+<td><code>dsh-public</code></td>
+<td>后续公网运行；不带额外参数也可以</td>
+</tr>
+<tr>
+<td><code>PUBLIC_HOST=example.org dsh-public</code></td>
+<td>临时换公网域名；同时要更新 Caddyfile、Tunnel Route、Access 应用和 <code>dsh-cookie-refresh</code> 的 <code>AUTHORITY</code></td>
+</tr>
+<tr>
+<td><code>DSH_CHECKOUT=/srv/apps/deepseek-harness dsh-public</code></td>
+<td>临时指定 Harness 路径；systemd 里则要写死在 unit 的 <code>WorkingDirectory</code> 和脚本默认值中</td>
+</tr>
+<tr>
+<td><code>DSH_PORT=4650 dsh-public</code></td>
+<td>临时把 DSH 监听端口改成 4650；同时把 Caddyfile 的 <code>reverse_proxy</code> 改成 4650 并重启 Caddy</td>
+</tr>
+</tbody></table>
+<p>检查参数是否真的传进去了：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">dsh-public --no-open</span><br><span class="line"><span class="comment"># 另开终端</span></span><br><span class="line">pgrep -af <span class="string">&quot;bin.ts web&quot;</span></span><br><span class="line"><span class="comment"># 应看到：</span></span><br><span class="line"><span class="comment"># ... web --host 127.0.0.1 --port 3080 --trusted-host dsh.eggle0v0.org --public-url https://dsh.eggle0v0.org/</span></span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>只跑 <code>pnpm dsh web</code> 会丢参数：公网 API <strong>403</strong>，页面看起来像“一直重连”。<br>以后统一用 <code>dsh-public</code>。如果 <code>dsh-public</code> 报找不到路径，先检查脚本里的 <code>CHECKOUT</code> 是否已经改成实际 Harness 目录，以及该目录下是否有 <code>package.json</code>。</p>
+</blockquote>
+<h3 id="3-3-配置模型与-API-key"><a href="#3-3-配置模型与-API-key" class="headerlink" title="3.3 配置模型与 API key"></a>3.3 配置模型与 API key</h3><p>启动 DSH 后，用本机浏览器或 SSH 转发打开界面：</p>
+<ul>
+<li><strong>Settings → Models</strong>，添加 DeepSeek &#x2F; Google &#x2F; OpenAI 等 key；</li>
+<li>key 保存在 <code>~/.dsh/.credentials.yaml</code>，不要用 <code>cat</code> 打印到共享终端；</li>
+<li>使用新生成的 API key，不复制旧 <code>~/.dsh</code>；曾经暴露过的 key 一律轮换。</li>
+</ul>
+<hr>
+<h2 id="4-Cloudflare-Tunnel"><a href="#4-Cloudflare-Tunnel" class="headerlink" title="4. Cloudflare Tunnel"></a>4. Cloudflare Tunnel</h2><h3 id="4-1-安装-cloudflared"><a href="#4-1-安装-cloudflared" class="headerlink" title="4.1 安装 cloudflared"></a>4.1 安装 cloudflared</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> <span class="built_in">mkdir</span> -p --mode=0755 /usr/share/keyrings</span><br><span class="line">curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \</span><br><span class="line">  | <span class="built_in">sudo</span> <span class="built_in">tee</span> /usr/share/keyrings/cloudflare-main.gpg &gt;/dev/null</span><br><span class="line"><span class="built_in">echo</span> <span class="string">&#x27;deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main&#x27;</span> \</span><br><span class="line">  | <span class="built_in">sudo</span> <span class="built_in">tee</span> /etc/apt/sources.list.d/cloudflared.list</span><br><span class="line"><span class="built_in">sudo</span> apt-get update</span><br><span class="line"><span class="built_in">sudo</span> apt-get install -y cloudflared</span><br><span class="line">cloudflared --version</span><br></pre></td></tr></table></figure>
+
+<h3 id="4-2-创建或复用-Tunnel"><a href="#4-2-创建或复用-Tunnel" class="headerlink" title="4.2 创建或复用 Tunnel"></a>4.2 创建或复用 Tunnel</h3><p>先选一种，不要两条都做：</p>
+<table>
+<thead>
+<tr>
+<th>你的情况</th>
+<th>选哪种</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>旧机已有 Tunnel + <code>dsh.eggle0v0.org</code> 的 Route，旧机不再提供 DSH</td>
+<td><strong>复用现有 Tunnel</strong>（推荐）</td>
+<td>Route 不变，只把连接器从旧机搬到新机</td>
+</tr>
+<tr>
+<td>第一次部署，或旧机还要继续提供 DSH</td>
+<td><strong>新建 Tunnel</strong></td>
+<td>新 Tunnel 需要重新加 Route，不会自动继承旧 Route</td>
+</tr>
+</tbody></table>
+<p>先理解几个词：</p>
+<ul>
+<li><strong>Tunnel</strong>：Cloudflare 里的“隧道对象”。<code>dsh.eggle0v0.org</code> 的请求先到它，再交给连着它的 Ubuntu。</li>
+<li><strong>cloudflared &#x2F; Connector &#x2F; Replica</strong>：装在 Ubuntu 上的连接程序。它连上 Tunnel 就是一个 connector；Dashboard 里一个 connector 算 1 个 replica。</li>
+<li><strong>Token</strong>：把这台机器的 cloudflared 绑定到 Tunnel 的凭据，相当于门钥匙。不要发到聊天、文档或 Git。</li>
+<li><strong>Route</strong>：Tunnel 详情页里的 <code>dsh.eggle0v0.org → http://127.0.0.1:8080</code> 规则，决定请求最后交给本机哪个端口。Route 存在 Cloudflare，换机器不会自动消失。</li>
+<li><strong>多个 replica 的问题</strong>：两台机器用同一个 token 连同一个 Tunnel，Cloudflare 会把请求分给它们。旧机还连着时，手机请求可能落到旧机，表现为“有时正常、有时不对”。所以一个 Tunnel 只留一个 connector。</li>
+<li><strong>Rotate token</strong>：给这个 Tunnel 换新 token，所有旧连接器一起失效。只在 token 泄露或确实要全部重连时用。</li>
+</ul>
+<h4 id="路线-A：复用现有-Tunnel（推荐：新机替换旧机）"><a href="#路线-A：复用现有-Tunnel（推荐：新机替换旧机）" class="headerlink" title="路线 A：复用现有 Tunnel（推荐：新机替换旧机）"></a>路线 A：复用现有 Tunnel（推荐：新机替换旧机）</h4><ol>
+<li>在<strong>旧机</strong>停掉连接器，让它不再接这个域名的流量（没有这个服务就跳过）：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> systemctl <span class="built_in">disable</span> --now cloudflared</span><br></pre></td></tr></table></figure>
+
+<ol start="2">
+<li>Cloudflare Dashboard → <code>Networks → Tunnels</code> → 点开现有 Tunnel → <code>Configure</code> → <code>Install connector</code>：<ul>
+<li>操作系统选 <code>Debian</code>（Ubuntu 22.04&#x2F;24.04 用这个），架构一般选 <code>64-bit</code>（ARM 机器选 <code>arm64</code>）；</li>
+<li>页面下方会显示安装命令。如果 4.1 已经装过 <code>cloudflared</code>，<strong>只需要执行最后一行</strong> <code>sudo cloudflared service install ...</code>，不用再跑前面的 apt 安装步骤；</li>
+<li>复制命令里的 <code>&lt;TUNNEL_TOKEN&gt;</code> 部分；这个 token 不要发到聊天、文档或 Git；</li>
+<li>在新 Ubuntu 执行：</li>
+</ul>
+</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> cloudflared service install &lt;TUNNEL_TOKEN&gt;</span><br></pre></td></tr></table></figure>
+
+<ol start="3">
+<li>执行“安装后检查”（见下方）。</li>
+<li>Route 已存在时，4.3 只需确认 <code>dsh.eggle0v0.org → http://127.0.0.1:8080</code>，不要重复添加同名 Route。</li>
+</ol>
+<img src="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/03-01-tunnels-list.png" class="" title="图 3-1 Cloudflare Tunnels 列表：DSH 显示 Down、0 replicas，Routes 已有 1 app">
+
+<blockquote>
+<p>图 3-1 是复用旧 Tunnel 时、<strong>旧机已停掉 cloudflared、新机还没接管</strong>的典型状态：<br><code>Down</code> &#x2F; <code>0 replicas</code> 表示当前没有连接器；<code>Routes</code> 列的 <code>1 app</code> 表示 <code>dsh.eggle0v0.org</code> 的 Route 还在，不需要重建。<br>新机执行 <code>service install</code> 后，这里应变成 Healthy &#x2F; 1 replica。</p>
+</blockquote>
+<h4 id="路线-B：新建-Tunnel"><a href="#路线-B：新建-Tunnel" class="headerlink" title="路线 B：新建 Tunnel"></a>路线 B：新建 Tunnel</h4><ol>
+<li>Cloudflare Dashboard → <code>Networks → Tunnels → Create a tunnel</code> → 选 Cloudflared → 命名（例如 <code>DSH</code>）→ Save。</li>
+<li>在安装页选择 Ubuntu&#x2F;Debian，复制 <code>&lt;TUNNEL_TOKEN&gt;</code>，在新 Ubuntu 执行：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> cloudflared service install &lt;TUNNEL_TOKEN&gt;</span><br></pre></td></tr></table></figure>
+
+<ol start="3">
+<li>按 4.3 给这个新 Tunnel 新增 Route。新 Tunnel 不会自动拥有旧 Tunnel 的 Route。</li>
+</ol>
+<h4 id="安装后检查"><a href="#安装后检查" class="headerlink" title="安装后检查"></a>安装后检查</h4><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">systemctl is-active cloudflared</span><br><span class="line"><span class="built_in">sudo</span> journalctl -u cloudflared -n 30 --no-pager | grep -E <span class="string">&quot;Registered|ERR|error&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>期望：</p>
+<ul>
+<li><code>active</code>；</li>
+<li>日志出现 <code>Registered tunnel connection</code>（连接器已连上 Cloudflare）；</li>
+<li>Dashboard 该 Tunnel 显示 Healthy &#x2F; 1 replica。</li>
+</ul>
+<blockquote>
+<p>不要同时在 <code>~/.local/bin/cloudflared</code> 跑用户级连接器又跑系统服务，否则 Dashboard 会显示 2 replicas。<br>如果只是想观察，不要点 <code>Rotate token</code>；它会一次性废掉所有旧连接器。</p>
+</blockquote>
+<h4 id="如果-service-install-停在-connectivity-pre-checks"><a href="#如果-service-install-停在-connectivity-pre-checks" class="headerlink" title="如果 service install 停在 connectivity pre-checks"></a>如果 <code>service install</code> 停在 connectivity pre-checks</h4><p>预检全是 <code>PASS</code>、<code>SUMMARY: Environment is healthy</code> 说明网络是通的。<code>sudo cloudflared service install ...</code> 有时不会自己返回，会停在预检之后（它在等 <code>systemctl start cloudflared</code>），不一定是装失败。</p>
+<p><strong>先不要在这个窗口按 Ctrl+C</strong>，另开一个 Xshell 窗口检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">systemctl is-active cloudflared</span><br><span class="line"><span class="built_in">sudo</span> journalctl -u cloudflared -n 50 --no-pager</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>如果 <code>active</code>、日志有 <code>Registered tunnel connection</code>、Dashboard 是 Healthy &#x2F; 1 replica → 服务已经在后台运行，此时回原窗口 Ctrl+C 只是结束这个前台等待；之后再执行一次 <code>systemctl is-active cloudflared</code> 确认服务还在。</li>
+<li>如果 <code>inactive</code> &#x2F; <code>activating</code> &#x2F; 没有 <code>Registered tunnel connection</code> → 先看 <code>journalctl</code> 的完整报错，不要只靠 Ctrl+C。</li>
+<li>如果你执行的是 <code>cloudflared tunnel run ...</code> 前台模式而不是 <code>service install</code>，它本来就会一直运行；Ctrl+C 会停掉连接器。建议改用 <code>service install</code> 装成服务。</li>
+</ul>
+<blockquote>
+<p>如果 Ctrl+C 后发现服务也停了，执行 <code>sudo systemctl enable --now cloudflared</code> 重新拉起。</p>
+</blockquote>
+<h3 id="4-3-Routes：把域名接到-Caddy"><a href="#4-3-Routes：把域名接到-Caddy" class="headerlink" title="4.3 Routes：把域名接到 Caddy"></a>4.3 Routes：把域名接到 Caddy</h3><p>Cloudflare Dashboard（2026 UI）：</p>
+<p><code>Networks → Tunnels → 点开隧道名 → Routes → + Add route → Published application</code></p>
+<blockquote>
+<p>旧 UI &#x2F; 文档里可能把这一步叫 <strong>Public Hostname</strong>，它就在隧道详情页，不在 Tunnels 列表页。<br>不要把 <code>Published application</code> 选成 <code>Private hostname</code>：后者只对装了 Cloudflare WARP 的设备可见。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Subdomain</td>
+<td><code>dsh</code></td>
+</tr>
+<tr>
+<td>Domain</td>
+<td><code>eggle0v0.org</code></td>
+</tr>
+<tr>
+<td>Path</td>
+<td>留空</td>
+</tr>
+<tr>
+<td>Service URL</td>
+<td><code>http://127.0.0.1:8080</code></td>
+</tr>
+</tbody></table>
+<img src="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/03-02-routes.png" class="" title="图 3-2 Tunnel Routes：dsh.eggle0v0.org → Published application → http:&#x2F;&#x2F;127.0.0.1:8080">
+
+<blockquote>
+<p>图 3-2 是复用旧 Tunnel 时已经存在的 Route：类型 <code>Published application</code>，Service 为 <code>http://127.0.0.1:8080</code>，<code>Using defaults</code>。<br>如果打开 Routes 已经看到这一条，就<strong>不要再点 <code>+ Add route</code></strong>；只有完全没有这条 Route 时才需要新建。</p>
+</blockquote>
+<p>注意：</p>
+<ul>
+<li><strong>Service URL 必须带协议</strong>；只写 <code>127.0.0.1:8080</code> 会报 <code>Invalid service URL format</code>；</li>
+<li>指向 <strong>8080（Caddy）</strong>，不是 3080（DSH）；</li>
+<li>已有同名 Route 时编辑它，不要新建同名路由；</li>
+<li>保存后 Cloudflare 自动创建 CNAME，不需要手动改 DNS，也不用重启 cloudflared。</li>
+</ul>
+<p>验证（在新 Ubuntu 的 Xshell 终端里执行；这是公网 DNS 查询，在 Windows 上查也可以）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">dig +short dsh.eggle0v0.org</span><br><span class="line"><span class="comment"># 应返回 Cloudflare 的 IP（104.x / 172.x），通常是 2 个 IPv4</span></span><br></pre></td></tr></table></figure>
+
+<p>如果提示 <code>dig: command not found</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> apt install -y dnsutils     <span class="comment"># 安装 dig</span></span><br><span class="line"><span class="comment"># 或者不装，直接用系统自带的：</span></span><br><span class="line">getent hosts dsh.eggle0v0.org</span><br></pre></td></tr></table></figure>
+
+<p>Windows 上可以在 PowerShell &#x2F; CMD 里测：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">nslookup dsh.eggle0v0.org</span><br><span class="line"><span class="comment"># 或 PowerShell：</span></span><br><span class="line"><span class="built_in">Resolve-DnsName</span> dsh.eggle0v0.org</span><br></pre></td></tr></table></figure>
+
+<p>此时 Caddy 还没启动时，访问域名出现 502&#x2F;1030 是正常的，表示隧道通了但下游没起。</p>
+<hr>
+<h2 id="5-安装-Caddy（官方二进制）"><a href="#5-安装-Caddy（官方二进制）" class="headerlink" title="5. 安装 Caddy（官方二进制）"></a>5. 安装 Caddy（官方二进制）</h2><p>不要使用第三方 snap。此前安装的 snap 是 Unofficial snap，服务默认 disabled、以 root 运行且配置路径不同，导致无法按用户目录配置。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">ARCH=amd64</span><br><span class="line"><span class="comment"># ARM 机器改成 ARCH=arm64</span></span><br><span class="line">curl -fL -o /tmp/caddy.tar.gz \</span><br><span class="line">  <span class="string">&quot;https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_<span class="variable">$&#123;ARCH&#125;</span>.tar.gz&quot;</span></span><br><span class="line">tar -xzf /tmp/caddy.tar.gz -C /tmp caddy</span><br><span class="line">install -m 755 /tmp/caddy <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/caddy&quot;</span></span><br><span class="line"><span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/caddy&quot;</span> version</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>用 <code>wget</code> 或浏览器下载同一个 <code>caddy_2.11.9_linux_amd64.tar.gz</code> 也一样，区别只是压缩包放在哪里。<br>关键是把解压出来的 <code>caddy</code> 装到 <code>$HOME/.local/bin/caddy</code>：只解压在 <code>~/下载</code> 里可以临时运行，但后面的 systemd unit 写的是 <code>%h/.local/bin/caddy</code>。</p>
+<p>如果你是在 <code>~/下载</code> 里解压的，<code>/tmp/caddy</code> 不存在，改执行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">install -m 755 <span class="string">&quot;<span class="variable">$HOME</span>/下载/caddy&quot;</span> <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/caddy&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>如果 <code>command -v caddy</code> 找不到，把 <code>export PATH=&quot;$HOME/.local/bin:$PATH&quot;</code> 写进 <code>~/.bashrc</code> 并重新开终端，或者直接用 <code>~/.local/bin/caddy</code> 绝对路径。</p>
+</blockquote>
+<p>确认 <code>caddy</code> 找到的是官方二进制：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">command</span> -v caddy</span><br><span class="line"><span class="comment"># 理想结果：~/.local/bin/caddy；如果显示 /snap/bin/caddy，先删掉/调整 PATH</span></span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="6-Caddy：密码门-remember-cookie-DSH-会话注入"><a href="#6-Caddy：密码门-remember-cookie-DSH-会话注入" class="headerlink" title="6. Caddy：密码门 + remember cookie + DSH 会话注入"></a>6. Caddy：密码门 + remember cookie + DSH 会话注入</h2><h3 id="6-1-生成密码哈希与-remember-token"><a href="#6-1-生成密码哈希与-remember-token" class="headerlink" title="6.1 生成密码哈希与 remember token"></a>6.1 生成密码哈希与 remember token</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 交互输入两次，输出 $2a$14$...；不要用 --plaintext，避免密码进 shell 历史</span></span><br><span class="line">caddy hash-password</span><br><span class="line"></span><br><span class="line"><span class="comment"># 生成 dsh_remember 的固定值（48 个十六进制字符）</span></span><br><span class="line"><span class="comment"># 注意：这是随机生成器，每次运行都会得到不同的值；只运行一次并保存结果</span></span><br><span class="line">python3 -c <span class="string">&#x27;import secrets; print(secrets.token_hex(24))&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<ul>
+<li>bcrypt 哈希里的 <code>/</code>、<code>$</code>、<code>.</code> 都是哈希本身，<strong>不要转义、不要加引号、不要替换成空格</strong>；</li>
+<li><code>basic_auth</code> 里用户名和哈希之间只隔一个空格；</li>
+<li><code>dsh_remember</code> 等价于 1 小时密码，不要公开；Caddyfile 权限设 600。</li>
+<li><code>dsh_remember</code> 不是 DSH 自动生成的，就是上面 <code>python3 -c ...</code> 生成的随机 48 位值。<strong>Caddyfile 三处都要保留 <code>dsh_remember=</code> 这个 cookie 名，只把 <code>=</code> 后面的 <code>&lt;REMEMBER_TOKEN&gt;</code> 换成那 48 位 token</strong>；Worker 的 <code>DSH_PROBE_COOKIE</code> 要放完整的一段 <code>dsh_remember=&lt;48位&gt;</code>（含名字和值）；两边不一致时主页会显示“探测被 Basic Auth 拦截”（<code>probe-blocked</code>）。</li>
+<li>每次运行 <code>python3 -c ...</code> 都会得到一个新的随机值，这是正常的；它是<strong>生成器</strong>，不是查询已生成值用的。要查看当前生效的值，读 Caddyfile：<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">grep -o <span class="string">&#x27;dsh_remember=[A-Za-z0-9]*&#x27;</span> ~/.config/caddy/Caddyfile | <span class="built_in">sort</span> -u</span><br></pre></td></tr></table></figure>
+正常只有一行；以 Caddyfile 里的值为准同步 Worker（具体命令见 8.4 节）。</li>
+<li>这个值<strong>生成一次后固定不变</strong>。<code>Max-Age=3600</code> 只是浏览器 cookie 的续期时间，不表示值会变；重复运行上面的 <code>python3 -c ...</code> 才会得到新值（那时 Caddyfile 三处和 Worker secret 要一起换）。只有手动重新生成、或修改 Caddyfile，才会改变它。</li>
+<li>这个值和 <code>dsh-cookie-refresh</code> 生成的 DSH 会话 cookie 不是一回事：前者是 Caddy 的免密 cookie（固定值），后者是 DSH 自己的登录 cookie（29 天有效，由 weekly timer 重写并重启 Caddy）。</li>
+</ul>
+<h4 id="轮换-dsh-remember（怀疑泄露，或-Caddy-Worker-对不上时）"><a href="#轮换-dsh-remember（怀疑泄露，或-Caddy-Worker-对不上时）" class="headerlink" title="轮换 dsh_remember（怀疑泄露，或 Caddy &#x2F; Worker 对不上时）"></a>轮换 <code>dsh_remember</code>（怀疑泄露，或 Caddy &#x2F; Worker 对不上时）</h4><ol>
+<li>生成新值并一次性替换 Caddyfile 三处（不打印新值）：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">NEW=<span class="string">&quot;<span class="subst">$(python3 -c &#x27;import secrets; print(secrets.token_hex(24)</span>)&#x27;)&quot;</span></span><br><span class="line">python3 - <span class="string">&quot;<span class="variable">$NEW</span>&quot;</span> &lt;&lt;<span class="string">&#x27;PY&#x27;</span></span><br><span class="line">import pathlib, re, sys</span><br><span class="line">new = sys.argv[1]</span><br><span class="line">p = pathlib.Path.home() / <span class="string">&quot;.config/caddy/Caddyfile&quot;</span></span><br><span class="line">text = p.read_text(encoding=<span class="string">&quot;utf-8&quot;</span>)</span><br><span class="line">text, count = re.subn(r<span class="string">&#x27;dsh_remember=[A-Za-z0-9]*&#x27;</span>, f<span class="string">&#x27;dsh_remember=&#123;new&#125;&#x27;</span>, text)</span><br><span class="line"><span class="keyword">if</span> count != 3:</span><br><span class="line">    raise SystemExit(f<span class="string">&quot;expected 3 occurrences, got &#123;count&#125;; not written&quot;</span>)</span><br><span class="line">p.write_text(text, encoding=<span class="string">&quot;utf-8&quot;</span>)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;replaced 3 occurrences&quot;</span>)</span><br><span class="line">PY</span><br><span class="line"><span class="built_in">unset</span> NEW</span><br></pre></td></tr></table></figure>
+
+<ol start="2">
+<li>验证并重启 Caddy：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">grep -o <span class="string">&#x27;dsh_remember=[A-Za-z0-9]\&#123;48\&#125;&#x27;</span> ~/.config/caddy/Caddyfile | <span class="built_in">sort</span> -u | <span class="built_in">wc</span> -l   <span class="comment"># 应为 1</span></span><br><span class="line"><span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/caddy&quot;</span> validate --config <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br><span class="line">systemctl --user restart caddy-dsh</span><br></pre></td></tr></table></figure>
+
+<ol start="3">
+<li><p>从 Caddyfile 取新的完整值 <code>dsh_remember=&lt;48位&gt;</code>，更新 Worker 的 <code>DSH_PROBE_COOKIE</code>，并按 8.4 节 Deploy &#x2F; Promote。</p>
+</li>
+<li><p>旧 <code>dsh_remember</code> 会立刻失效：已记住密码的浏览器下次需要重新输入一次 Caddy 密码，这是正常的。</p>
+</li>
+</ol>
+<h3 id="6-2-Caddyfile"><a href="#6-2-Caddyfile" class="headerlink" title="6.2 Caddyfile"></a>6.2 Caddyfile</h3><p>Caddyfile 的路径是 <code>~/.config/caddy/Caddyfile</code>（完整路径 <code>/home/lok/.config/caddy/Caddyfile</code>，按实际用户名替换）。创建或编辑：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">nano ~/.config/caddy/Caddyfile</span><br></pre></td></tr></table></figure>
+
+<p>把 <code>&lt;REMEMBER_TOKEN&gt;</code>、<code>&lt;Caddy用户名&gt;</code>、<code>&lt;BCRYPT哈希&gt;</code> 替换成自己的值：</p>
+<ul>
+<li><code>&lt;REMEMBER_TOKEN&gt;</code>：Caddyfile 里一共出现 <strong>3 处</strong>（1 处 <code>@remember</code> 匹配 + 2 处 <code>Set-Cookie</code>），三处必须用同一个值；<strong>只替换尖括号占位符，<code>dsh_remember=</code> 这个 cookie 名不能删</strong>，<code>=</code> 后面必须紧跟 48 位 token；</li>
+<li><code>&lt;Caddy用户名&gt;</code>：自己定一个用户名，比如 <code>dsh</code> 或 <code>admin</code>，不是邮箱也可以；</li>
+<li><code>&lt;BCRYPT哈希&gt;</code>：<code>caddy hash-password</code> 的输出，只粘贴哈希本身（<code>$2a$14$...</code>），不要加引号、不要转义。</li>
+</ul>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">    admin off</span><br><span class="line">    grace_period 5s</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">:8080 &#123;</span><br><span class="line">    bind 127.0.0.1</span><br><span class="line"></span><br><span class="line">    @remember header Cookie *dsh_remember=&lt;REMEMBER_TOKEN&gt;*</span><br><span class="line">    handle @remember &#123;</span><br><span class="line">        route &#123;</span><br><span class="line">            header Set-Cookie &quot;dsh_remember=&lt;REMEMBER_TOKEN&gt;; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Lax&quot;</span><br><span class="line">            reverse_proxy 127.0.0.1:3080 &#123;</span><br><span class="line">                header_up Cookie &#123;env.DSH_COOKIE&#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    handle &#123;</span><br><span class="line">        route &#123;</span><br><span class="line">            basic_auth &#123;</span><br><span class="line">                &lt;Caddy用户名&gt; &lt;BCRYPT哈希&gt;</span><br><span class="line">            &#125;</span><br><span class="line">            header Set-Cookie &quot;dsh_remember=&lt;REMEMBER_TOKEN&gt;; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=Lax&quot;</span><br><span class="line">            reverse_proxy 127.0.0.1:3080 &#123;</span><br><span class="line">                header_up Cookie &#123;env.DSH_COOKIE&#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>为什么这样写：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>原因 &#x2F; 踩过的坑</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>:8080</code> 不写主机名</td>
+<td>写成 <code>http://127.0.0.1:8080</code> 时 <code>127.0.0.1</code> 会成为 Host 匹配条件；隧道会保留浏览器的 <code>Host: dsh.eggle0v0.org</code>，匹配不到站点时 Caddy 返回<strong>空 body 的 200</strong>，既没密码门也没反代</td>
+</tr>
+<tr>
+<td><code>bind 127.0.0.1</code></td>
+<td>只监听本机回环，避免暴露到局域网</td>
+</tr>
+<tr>
+<td><code>admin off</code></td>
+<td>关闭 2019 管理接口，减少本机攻击面</td>
+</tr>
+<tr>
+<td><code>grace_period 5s</code></td>
+<td>默认优雅关闭会等手机上的 WebSocket 断开，<code>systemctl restart</code> 可能卡 60 秒；5 秒后强制收尾</td>
+</tr>
+<tr>
+<td><code>basic_auth</code></td>
+<td>固定用户名密码门；<code>caddy hash-password</code> 生成哈希</td>
+</tr>
+<tr>
+<td><code>dsh_remember</code></td>
+<td>Basic Auth 本身没有会话，手机刷新会反复弹框；Caddy 自己发一个 1 小时滑动 cookie</td>
+</tr>
+<tr>
+<td><code>header_up Cookie &#123;env.DSH_COOKIE&#125;</code></td>
+<td>Caddy 向上游注入 DSH 已签名会话，用户不必再贴 <code>?token=</code></td>
+</tr>
+</tbody></table>
+<p>先校验，再启动：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">caddy validate --config <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br><span class="line"><span class="built_in">chmod</span> 600 <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br></pre></td></tr></table></figure>
+
+<h3 id="6-3-生成注入-cookie-的脚本"><a href="#6-3-生成注入-cookie-的脚本" class="headerlink" title="6.3 生成注入 cookie 的脚本"></a>6.3 生成注入 cookie 的脚本</h3><p>先理解这段在做什么：</p>
+<ul>
+<li>Caddy 的 <code>basic_auth</code> 只解决“浏览器 → Caddy”这第一道门；请求转发到 DSH 后，DSH 自己还会检查它自己的登录 cookie。</li>
+<li>这个脚本读取 DSH 在 <code>~/.dsh/.credentials.yaml</code> 里保存的 <code>client-connection/browser-session</code> 密钥，按 DSH 的 cookie 格式签一个 29 天有效的会话 cookie，写入 <code>~/.config/caddy/dsh-cookie.env</code>。</li>
+<li>Caddyfile 里的 <code>header_up Cookie &#123;env.DSH_COOKIE&#125;</code> 会把这个 cookie 注入转发给 DSH 的请求，所以通过 Basic Auth 后不用再手动贴 <code>?token=</code>。</li>
+<li>它不是 DSH 自带程序，而是我们额外写的辅助脚本；DSH 大版本升级后如果 cookie 格式变了，脚本要跟着改。</li>
+<li>cookie 有有效期，所以后面用 <code>dsh-cookie-refresh.timer</code> 每周重新生成一次并重启 Caddy。</li>
+</ul>
+<p>创建脚本文件 <code>~/.local/bin/dsh-cookie-refresh</code>（需要 <code>python3-yaml</code>）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">nano ~/.local/bin/dsh-cookie-refresh</span><br></pre></td></tr></table></figure>
+
+<p>把下面整段 Python 粘贴进去（从 <code>#!/usr/bin/env python3</code> 到最后的 <code>raise SystemExit(main())</code>），保存退出：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">#!/usr/bin/env python3</span></span><br><span class="line"><span class="string">&quot;&quot;&quot;Mint a DSH browser-session cookie and publish it for Caddy.</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">This script follows the DSH cookie format of the deployed version:</span></span><br><span class="line"><span class="string">  cookie name: dsh-auth-&lt;base64url(sha256(authority))&gt;</span></span><br><span class="line"><span class="string">  payload:     base64url(JSON &#123;version:1, authority, issuedAt, expiresAt&#125;)</span></span><br><span class="line"><span class="string">  signature:   base64url(HMAC-SHA256(secret, payload-base64url))</span></span><br><span class="line"><span class="string">The signing secret is read from DSH&#x27;s credential record</span></span><br><span class="line"><span class="string">`client-connection/browser-session`; never print or commit it.</span></span><br><span class="line"><span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="keyword">from</span> __future__ <span class="keyword">import</span> annotations</span><br><span class="line"></span><br><span class="line"><span class="keyword">import</span> base64</span><br><span class="line"><span class="keyword">import</span> hashlib</span><br><span class="line"><span class="keyword">import</span> hmac</span><br><span class="line"><span class="keyword">import</span> json</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"><span class="keyword">import</span> subprocess</span><br><span class="line"><span class="keyword">import</span> sys</span><br><span class="line"><span class="keyword">import</span> time</span><br><span class="line"></span><br><span class="line">DSH_HOME = os.path.expanduser(os.environ.get(<span class="string">&quot;DSH_HOME&quot;</span>, <span class="string">&quot;~/.dsh&quot;</span>))</span><br><span class="line">CREDENTIALS = os.path.join(DSH_HOME, <span class="string">&quot;.credentials.yaml&quot;</span>)</span><br><span class="line">AUTHORITY = os.environ.get(<span class="string">&quot;DSH_PUBLIC_HOST&quot;</span>, <span class="string">&quot;dsh.eggle0v0.org&quot;</span>)</span><br><span class="line">LIFETIME_DAYS = <span class="number">29</span></span><br><span class="line">ENV_FILE = os.path.expanduser(<span class="string">&quot;~/.config/caddy/dsh-cookie.env&quot;</span>)</span><br><span class="line">SERVICE = <span class="string">&quot;caddy-dsh.service&quot;</span></span><br><span class="line">RECORD = <span class="string">&quot;client-connection/browser-session&quot;</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">b64url</span>(<span class="params">data: <span class="built_in">bytes</span></span>) -&gt; <span class="built_in">str</span>:</span><br><span class="line">    <span class="keyword">return</span> base64.urlsafe_b64encode(data).decode().rstrip(<span class="string">&quot;=&quot;</span>)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">read_secret</span>() -&gt; <span class="built_in">bytes</span>:</span><br><span class="line">    <span class="keyword">import</span> yaml</span><br><span class="line"></span><br><span class="line">    <span class="keyword">with</span> <span class="built_in">open</span>(CREDENTIALS, encoding=<span class="string">&quot;utf-8&quot;</span>) <span class="keyword">as</span> handle:</span><br><span class="line">        data = yaml.safe_load(handle)</span><br><span class="line">    secret = data[<span class="string">&quot;records&quot;</span>][RECORD][<span class="string">&quot;payload&quot;</span>][<span class="string">&quot;secret&quot;</span>]</span><br><span class="line">    <span class="keyword">return</span> base64.urlsafe_b64decode(secret + <span class="string">&quot;=&quot;</span> * (-<span class="built_in">len</span>(secret) % <span class="number">4</span>))</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">main</span>() -&gt; <span class="built_in">int</span>:</span><br><span class="line">    secret = read_secret()</span><br><span class="line">    now = <span class="built_in">int</span>(time.time() * <span class="number">1000</span>)</span><br><span class="line">    payload = &#123;</span><br><span class="line">        <span class="string">&quot;version&quot;</span>: <span class="number">1</span>,</span><br><span class="line">        <span class="string">&quot;authority&quot;</span>: AUTHORITY,</span><br><span class="line">        <span class="string">&quot;issuedAt&quot;</span>: now,</span><br><span class="line">        <span class="string">&quot;expiresAt&quot;</span>: now + LIFETIME_DAYS * <span class="number">86400</span> * <span class="number">1000</span>,</span><br><span class="line">    &#125;</span><br><span class="line">    body = b64url(json.dumps(payload, separators=(<span class="string">&quot;,&quot;</span>, <span class="string">&quot;:&quot;</span>)).encode())</span><br><span class="line">    signature = b64url(hmac.new(secret, body.encode(), hashlib.sha256).digest())</span><br><span class="line">    name = <span class="string">&quot;dsh-auth-&quot;</span> + b64url(hashlib.sha256(AUTHORITY.encode()).digest())</span><br><span class="line">    cookie = <span class="string">f&quot;<span class="subst">&#123;name&#125;</span>=v1.<span class="subst">&#123;body&#125;</span>.<span class="subst">&#123;signature&#125;</span>&quot;</span></span><br><span class="line"></span><br><span class="line">    os.makedirs(os.path.dirname(ENV_FILE), exist_ok=<span class="literal">True</span>)</span><br><span class="line">    fd = os.<span class="built_in">open</span>(ENV_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, <span class="number">0o600</span>)</span><br><span class="line">    <span class="keyword">with</span> os.fdopen(fd, <span class="string">&quot;w&quot;</span>, encoding=<span class="string">&quot;utf-8&quot;</span>) <span class="keyword">as</span> handle:</span><br><span class="line">        handle.write(<span class="string">f&quot;DSH_COOKIE=<span class="subst">&#123;cookie&#125;</span>\n&quot;</span>)</span><br><span class="line">    <span class="built_in">print</span>(<span class="string">f&quot;wrote <span class="subst">&#123;ENV_FILE&#125;</span>&quot;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> <span class="string">&quot;--no-restart&quot;</span> <span class="keyword">not</span> <span class="keyword">in</span> sys.argv:</span><br><span class="line">        subprocess.run([<span class="string">&quot;systemctl&quot;</span>, <span class="string">&quot;--user&quot;</span>, <span class="string">&quot;restart&quot;</span>, SERVICE], check=<span class="literal">False</span>)</span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> __name__ == <span class="string">&quot;__main__&quot;</span>:</span><br><span class="line">    <span class="keyword">raise</span> SystemExit(main())</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">chmod</span> 700 <span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/dsh-cookie-refresh&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 1) 确认依赖和 DSH 凭据已就绪（只打印 True/False，不会显示密钥）</span></span><br><span class="line">python3 -c <span class="string">&#x27;import yaml; print(&quot;PyYAML OK&quot;)&#x27;</span></span><br><span class="line">python3 -c <span class="string">&#x27;import os, yaml; d = yaml.safe_load(open(os.path.expanduser(&quot;~/.dsh/.credentials.yaml&quot;))); print(&quot;browser-session:&quot;, &quot;client-connection/browser-session&quot; in d.get(&quot;records&quot;, &#123;&#125;))&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2) 生成 DSH 会话 cookie，写入 ~/.config/caddy/dsh-cookie.env</span></span><br><span class="line"><span class="string">&quot;<span class="variable">$HOME</span>/.local/bin/dsh-cookie-refresh&quot;</span> --no-restart</span><br><span class="line"><span class="built_in">chmod</span> 600 <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/dsh-cookie.env&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>期望：</p>
+<ul>
+<li><code>PyYAML OK</code>；</li>
+<li><code>browser-session: True</code>（如果为 <code>False</code>，说明 DSH 还没启动过或还没生成凭据，先启动 DSH 并打开一次界面）；</li>
+<li>脚本输出 <code>wrote /home/lok/.config/caddy/dsh-cookie.env</code>。</li>
+</ul>
+<p>检查 env 文件只有一行（确认权限和行数即可，<strong>不要 cat 内容</strong>）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">wc</span> -l <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/dsh-cookie.env&quot;</span></span><br><span class="line"><span class="built_in">ls</span> -l <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/dsh-cookie.env&quot;</span></span><br><span class="line"><span class="comment"># 权限应为 -rw-------（600），行数为 1</span></span><br></pre></td></tr></table></figure>
+
+<p><code>--no-restart</code> 表示只写文件、不重启 Caddy；第一次运行（6.4 的 Caddy 服务还没建好）必须带它。后面系统定时器运行时不再带这个参数，脚本会在刷新后自动重启 <code>caddy-dsh</code>。</p>
+<blockquote>
+<p><strong>版本耦合警告</strong>：cookie 名称和签名格式来自当前 DSH 源码。DSH 大版本升级后如果改成别的格式，这个脚本会失效，<br>现象是浏览器反复 401。届时按 DSH 源码更新脚本；临时兜底是让浏览器使用 DSH 启动时打印的 <code>?token=</code>。<br>脚本中 <code>LIFETIME_DAYS=29</code> 小于 DSH 默认 <code>cookieMaxAgeDays=30</code>；如果修改过 DSH 的 <code>cookieMaxAgeDays</code>，请同步调整。<br>Authority 必须和 Caddy 访客使用的 Host 一致（本方案 DSH 收到的是明文 HTTP，authority 是 <code>dsh.eggle0v0.org</code> 而不是带 <code>https://</code> 的 origin）。</p>
+</blockquote>
+<h3 id="6-4-systemd-用户服务"><a href="#6-4-systemd-用户服务" class="headerlink" title="6.4 systemd 用户服务"></a>6.4 systemd 用户服务</h3><p>这一节把前面的 Caddy 和 cookie 刷新做成<strong>用户级 systemd 服务</strong>，这样不用一直开着终端：</p>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>caddy-dsh.service</code></td>
+<td>常驻运行 Caddy，加载 <code>dsh-cookie.env</code>，监听 <code>127.0.0.1:8080</code>；异常退出会自动重启</td>
+</tr>
+<tr>
+<td><code>dsh-cookie-refresh.service</code></td>
+<td>一次性任务：运行 <code>dsh-cookie-refresh</code></td>
+</tr>
+<tr>
+<td><code>dsh-cookie-refresh.timer</code></td>
+<td>每周触发一次上面的刷新任务</td>
+</tr>
+</tbody></table>
+<p>这三个文件都放在 <code>~/.config/systemd/user/</code>，用普通用户操作，<strong>不要加 sudo</strong>（只有最后的 <code>loginctl enable-linger</code> 需要 sudo）。<code>%h</code> 是 systemd 的“用户 home 目录”占位符（这里是 <code>/home/lok</code>），不用改。</p>
+<p>前提：6.1–6.3 已完成，尤其是 <code>~/.config/caddy/dsh-cookie.env</code> 已经生成（否则 <code>caddy-dsh</code> 启动时会因为读不到环境文件而失败）；DSH 自己的 <code>127.0.0.1:3080</code> 需要另外运行。</p>
+<p>创建目录，然后分别用 <code>nano</code> 创建下面三个文件并粘贴对应内容：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">mkdir</span> -p ~/.config/systemd/user</span><br><span class="line">nano ~/.config/systemd/user/caddy-dsh.service</span><br><span class="line">nano ~/.config/systemd/user/dsh-cookie-refresh.service</span><br><span class="line">nano ~/.config/systemd/user/dsh-cookie-refresh.timer</span><br></pre></td></tr></table></figure>
+
+<p><code>~/.config/systemd/user/caddy-dsh.service</code>：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[Unit]</span></span><br><span class="line"><span class="attr">Description</span>=Caddy basic-auth proxy for DSH Web (<span class="number">127.0</span>.<span class="number">0.1</span>:<span class="number">8080</span>)</span><br><span class="line"><span class="attr">After</span>=network-<span class="literal">on</span>line.target</span><br><span class="line"><span class="attr">Wants</span>=network-<span class="literal">on</span>line.target</span><br><span class="line"></span><br><span class="line"><span class="section">[Service]</span></span><br><span class="line"><span class="attr">Type</span>=simple</span><br><span class="line"><span class="attr">EnvironmentFile</span>=%h/.config/caddy/dsh-cookie.env</span><br><span class="line"><span class="attr">ExecStart</span>=%h/.local/bin/caddy run --config %h/.config/caddy/Caddyfile --adapter caddyfile</span><br><span class="line"><span class="attr">Restart</span>=<span class="literal">on</span>-failure</span><br><span class="line"><span class="attr">RestartSec</span>=<span class="number">5</span>s</span><br><span class="line"></span><br><span class="line"><span class="section">[Install]</span></span><br><span class="line"><span class="attr">WantedBy</span>=default.target</span><br></pre></td></tr></table></figure>
+
+<p><code>~/.config/systemd/user/dsh-cookie-refresh.service</code>：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[Unit]</span></span><br><span class="line"><span class="attr">Description</span>=Refresh the injected DSH session cookie for Caddy</span><br><span class="line"></span><br><span class="line"><span class="section">[Service]</span></span><br><span class="line"><span class="attr">Type</span>=<span class="literal">on</span>eshot</span><br><span class="line"><span class="attr">ExecStart</span>=%h/.local/bin/dsh-cookie-refresh</span><br></pre></td></tr></table></figure>
+
+<p><code>~/.config/systemd/user/dsh-cookie-refresh.timer</code>：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">[Unit]</span></span><br><span class="line"><span class="attr">Description</span>=Weekly refresh of the injected DSH session cookie</span><br><span class="line"></span><br><span class="line"><span class="section">[Timer]</span></span><br><span class="line"><span class="attr">OnCalendar</span>=weekly</span><br><span class="line"><span class="attr">Persistent</span>=<span class="literal">true</span></span><br><span class="line"><span class="attr">RandomizedDelaySec</span>=<span class="number">1</span>h</span><br><span class="line"></span><br><span class="line"><span class="section">[Install]</span></span><br><span class="line"><span class="attr">WantedBy</span>=timers.target</span><br></pre></td></tr></table></figure>
+
+<p>启动（普通用户执行，注意是 <code>systemctl --user</code>，不是 <code>sudo systemctl</code>）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">systemctl --user daemon-reload</span><br><span class="line">systemctl --user <span class="built_in">enable</span> --now caddy-dsh</span><br><span class="line">systemctl --user <span class="built_in">enable</span> --now dsh-cookie-refresh.timer</span><br><span class="line"><span class="comment"># 让用户服务在未登录时也随系统启动（Ubuntu 服务器尤其需要）</span></span><br><span class="line"><span class="built_in">sudo</span> loginctl enable-linger <span class="string">&quot;<span class="variable">$USER</span>&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>检查：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">systemctl --user is-active caddy-dsh       <span class="comment"># 应为 active</span></span><br><span class="line">systemctl --user is-enabled caddy-dsh      <span class="comment"># 应为 enabled</span></span><br><span class="line">systemctl --user list-timers --all | grep dsh-cookie</span><br><span class="line">journalctl --user -u caddy-dsh -n 20 --no-pager</span><br></pre></td></tr></table></figure>
+
+<p>正常情况下，<code>journalctl</code> 会看到 Caddy 的 <code>serving initial configuration</code> 日志；<code>ss -ltnp | grep 8080</code> 能看到 Caddy 监听 <code>127.0.0.1:8080</code>。</p>
+<blockquote>
+<p><code>dsh-cookie-refresh.service</code> 不需要单独 <code>enable</code>，由 <code>.timer</code> 触发。想立刻测试刷新，可执行 <code>systemctl --user start dsh-cookie-refresh.service</code>（脚本会重新生成 cookie 并重启 Caddy）。<br>不要同时启用用户级 <code>dsh-tunnel.service</code> 和系统级 <code>cloudflared.service</code>；本方案只保留系统级 <code>cloudflared.service</code>。<br>如果 <code>systemctl --user</code> 报 bus 错误，先在正常登录的 systemd 用户环境中操作，或检查 lingering&#x2F;桌面会话。</p>
+</blockquote>
+<hr>
+<h2 id="7-Cloudflare-Access：邮箱验证码（One-time-PIN）"><a href="#7-Cloudflare-Access：邮箱验证码（One-time-PIN）" class="headerlink" title="7. Cloudflare Access：邮箱验证码（One-time PIN）"></a>7. Cloudflare Access：邮箱验证码（One-time PIN）</h2><h3 id="7-1-先添加-One-time-PIN-Identity-Provider（最容易踩的坑）"><a href="#7-1-先添加-One-time-PIN-Identity-Provider（最容易踩的坑）" class="headerlink" title="7.1 先添加 One-time PIN Identity Provider（最容易踩的坑）"></a>7.1 先添加 One-time PIN Identity Provider（最容易踩的坑）</h3><p>新创建的 Zero Trust 组织默认使用 <strong>Cloudflare 账号</strong>作为登录方式，<strong>One-time PIN 不会自动添加</strong>。<br>直接去应用里选 <code>Login method: One-time PIN</code> 会找不到或仍然跳 <code>dash.cloudflare.com</code>。</p>
+<p>路径（2026 界面）：</p>
+<p><strong>Zero Trust → <code>Integrations</code> → <code>Identity providers</code> → <code>Add new identity provider</code> → 选择 <code>One-time PIN</code> → Save</strong></p>
+<p>部分旧文档写 <code>Settings → Authentication → Login methods</code>；新界面以 <code>Integrations → Identity providers</code> 为准。<br>添加成功后，Identity providers 列表里应出现 <strong>One-time PIN</strong>。</p>
+<h3 id="7-2-创建-Access-应用"><a href="#7-2-创建-Access-应用" class="headerlink" title="7.2 创建 Access 应用"></a>7.2 创建 Access 应用</h3><p><strong>Zero Trust → <code>Access controls</code> → <code>Applications</code> → Add an application → Self-hosted and private</strong></p>
+<ol>
+<li>子标签选 <strong>Public DNS</strong>（不要从 Private IP &#x2F; Private destinations 开始）；</li>
+<li>Destination 选 <code>dsh.eggle0v0.org</code>，Path 留空；</li>
+<li>Application name：<code>DSH</code>；</li>
+<li>Session Duration：<code>24h</code>（或按需 <code>1 month</code>）；</li>
+<li>创建&#x2F;关联 Policy：<ul>
+<li>Action：<code>Allow</code></li>
+<li>Include：<code>Emails</code> → 你的邮箱（朋友要用时再加，逐人撤销）</li>
+<li><strong>不要</strong>选 <code>Everyone</code>、<code>Emails ending in @gmail.com</code> 等宽泛规则；</li>
+</ul>
+</li>
+<li>确认应用允许 One-time PIN 登录；保存。</li>
+</ol>
+<p>如果从旧界面&#x2F;错误入口开始，出现了 <strong><code>use_clientless_isolation_app_launcher_url can only be enabled for apps with private destinations</code></strong> 或空 Private IPs 行：<br>删掉半成品应用重新从 <strong>Public DNS → Add public hostname</strong> 建；不要在公有主机名应用上开启 Clientless isolation &#x2F; Browser rendering。</p>
+<h3 id="7-3-验证与手机登录"><a href="#7-3-验证与手机登录" class="headerlink" title="7.3 验证与手机登录"></a>7.3 验证与手机登录</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -sI https://dsh.eggle0v0.org/ | <span class="built_in">head</span> -5</span><br><span class="line"><span class="comment"># Access 生效时：HTTP/2 302，Location: https://&lt;team&gt;.cloudflareaccess.com/cdn-cgi/access/login/...</span></span><br><span class="line"><span class="comment"># Access 未生效/应用没保存时：直接到 Caddy 的 401 Basic</span></span><br></pre></td></tr></table></figure>
+
+<p>手机测试顺序：</p>
+<ol>
+<li>用无痕窗口打开 <code>https://dsh.eggle0v0.org/</code>；</li>
+<li>选 <strong>One-time PIN</strong>，输入 policy 里的邮箱，收验证码；</li>
+<li>通过 Access 后输入 Caddy 用户名&#x2F;密码（1 小时内记住）；</li>
+<li>进入 DSH 界面，不需要 <code>?token=</code>。</li>
+</ol>
+<p>如果仍然直接跳 <code>dash.cloudflare.com/login</code>：</p>
+<ul>
+<li>手机登录了另一个 Cloudflare 账号，先打开 <code>https://dash.cloudflare.com/logout</code> 退出；</li>
+<li>清除 <code>cloudflareaccess.com</code>、<code>dash.cloudflare.com</code> cookie，或用无痕窗口；</li>
+<li>回 <code>Integrations → Identity providers</code> 确认 <strong>One-time PIN</strong> 已添加；</li>
+<li>若组织仍只有 Cloudflare IdP，检查 Login methods 里能否只保留 One-time PIN。</li>
+</ul>
+<blockquote>
+<p>Access 控制的是“谁能进”。通过 Access 后仍然是完整 DSH shell；要给朋友用请只添加信任的邮箱，并阅读本文第 1.3 节了解权限&#x2F;API key 风险。<br>如果主页 Worker 还在探测 DSH：Access 打开后 Worker 需要 Service Token 和 <code>DSH_PROBE_COOKIE</code>，步骤见 02 篇，不要把 token 写进仓库。</p>
+</blockquote>
+<hr>
+<h2 id="8-启动与验收"><a href="#8-启动与验收" class="headerlink" title="8. 启动与验收"></a>8. 启动与验收</h2><h3 id="8-1-启动顺序"><a href="#8-1-启动顺序" class="headerlink" title="8.1 启动顺序"></a>8.1 启动顺序</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1. DSH（前台，或放到 tmux）</span></span><br><span class="line">dsh-public --no-open</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 确认 cloudflared / Caddy 已在跑（系统/用户服务）</span></span><br><span class="line">systemctl is-active cloudflared</span><br><span class="line">systemctl --user is-active caddy-dsh</span><br></pre></td></tr></table></figure>
+
+<p>顺序不敏感：DSH 没起时访问会 502，起来后自动恢复。</p>
+<blockquote>
+<p><code>--no-open</code> 只是传给 DSH 的命令行参数，不需要修改 <code>dsh-public</code> 脚本（脚本里的 <code>&quot;$@&quot;</code> 会原样传下去）；它表示不要尝试打开 Ubuntu 的桌面浏览器。第一次本地引导、<code>tmux</code> 或 systemd 中推荐加，公网运行不加也可以。<br>如果 DSH 已经在运行，先用 <code>pgrep -af &quot;bin.ts web&quot;</code> 确认，不要重复启动导致 3080 端口冲突。</p>
+</blockquote>
+<h3 id="8-2-本机验证"><a href="#8-2-本机验证" class="headerlink" title="8.2 本机验证"></a>8.2 本机验证</h3><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">ss -tlnp | grep -E <span class="string">&#x27;:3080|:8080&#x27;</span></span><br><span class="line">pgrep -af <span class="string">&quot;bin.ts web&quot;</span></span><br><span class="line">systemctl --user is-active caddy-dsh</span><br><span class="line">systemctl is-active cloudflared</span><br><span class="line">caddy validate --config <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>基本响应：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 不带密码：401 + WWW-Authenticate: Basic realm=&quot;restricted&quot;</span></span><br><span class="line">curl -sI http://127.0.0.1:8080/ | <span class="built_in">head</span> -4</span><br><span class="line"></span><br><span class="line"><span class="comment"># 带 remember cookie + Host（模拟浏览器通过隧道访问）：200</span></span><br><span class="line">REMEMBER=<span class="string">&quot;<span class="subst">$(grep -o &#x27;dsh_remember=[A-Za-z0-9]*&#x27; <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span> | head -1)</span>&quot;</span></span><br><span class="line">curl -sI -H <span class="string">&#x27;Host: dsh.eggle0v0.org&#x27;</span> -H <span class="string">&quot;Cookie: <span class="variable">$REMEMBER</span>&quot;</span> \</span><br><span class="line">  http://127.0.0.1:8080/ | <span class="built_in">head</span> -4</span><br></pre></td></tr></table></figure>
+
+<blockquote>
+<p>注意：直接对本机 <code>http://127.0.0.1:8080/</code> 带 remember cookie 仍可能 401，是因为注入的 DSH cookie 绑定的是公网 Host；<br>用 <code>-H &#39;Host: dsh.eggle0v0.org&#39;</code> 模拟隧道即可。不要把本机 Host 测试失败误判为注入失效。</p>
+</blockquote>
+<p>带密码验证时<strong>不要</strong>写 <code>curl -u 用户名:密码</code>（会进 shell 历史）；用交互式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">curl -sI -u <span class="string">&#x27;&lt;Caddy用户名&gt;&#x27;</span> https://dsh.eggle0v0.org/ | <span class="built_in">head</span> -4</span><br><span class="line"><span class="comment"># curl 会提示输入密码；如果 Access 已开启，仍需先过 Access，无法用裸 curl 直接验证到源站</span></span><br></pre></td></tr></table></figure>
+
+<p>公网响应速查：</p>
+<table>
+<thead>
+<tr>
+<th>响应</th>
+<th>层</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>302 → <code>cloudflareaccess.com</code></td>
+<td>Access</td>
+<td>正常，去登录</td>
+</tr>
+<tr>
+<td>401 + <code>WWW-Authenticate: Basic</code></td>
+<td>Caddy</td>
+<td>正常，输密码；反复问检查 remember cookie</td>
+</tr>
+<tr>
+<td>401 + <code>text/plain</code>（无 Basic 头）</td>
+<td>DSH</td>
+<td>已到源站，注入 cookie 失效&#x2F;过期 → 运行 <code>dsh-cookie-refresh</code></td>
+</tr>
+<tr>
+<td>403 &#x2F; 页面一直重连</td>
+<td>DSH Host 白名单</td>
+<td>DSH 没带 <code>--trusted-host</code> → 用 <code>dsh-public</code> 重启</td>
+</tr>
+<tr>
+<td>502 &#x2F; 1030</td>
+<td>隧道&#x2F;源站</td>
+<td>Caddy 或 DSH 没起；查服务</td>
+</tr>
+<tr>
+<td>200 空 body</td>
+<td>Caddy 站点匹配</td>
+<td>检查 Caddyfile 第一行是否为 <code>:8080</code>（不能是 <code>http://127.0.0.1:8080</code>）</td>
+</tr>
+<tr>
+<td>500&#x2F;无响应</td>
+<td>Caddy 配置</td>
+<td><code>caddy validate</code> + <code>journalctl --user -u caddy-dsh</code></td>
+</tr>
+</tbody></table>
+<h3 id="8-3-手机验收"><a href="#8-3-手机验收" class="headerlink" title="8.3 手机验收"></a>8.3 手机验收</h3><ol>
+<li>无痕打开域名 → Access OTP → Caddy 密码；</li>
+<li>进入后刷新&#x2F;切后台&#x2F;锁屏，1 小时内不应再次要密码；</li>
+<li>超过 1 小时闲置后再访问，应重新要求 Caddy 密码（Access 按其 Session Duration 独立计时）；</li>
+<li>不要贴带 <code>?token=</code> 的 URL；现在浏览器已由 Caddy 注入 DSH 会话。</li>
+</ol>
+<h3 id="8-4-同步主页状态灯（Worker-探测-Cookie）"><a href="#8-4-同步主页状态灯（Worker-探测-Cookie）" class="headerlink" title="8.4 同步主页状态灯（Worker 探测 Cookie）"></a>8.4 同步主页状态灯（Worker 探测 Cookie）</h3><p>主页 <code>eggle0v0.org</code> 的 DSH 状态灯由 Worker <code>eggle0v0-home</code> 探测。它要带着 Caddy 的 <code>dsh_remember</code> cookie 才能穿过 Basic Auth 到达 DSH。这个 secret 属于 <strong>Worker</strong>，不在新 Ubuntu 上，<strong>重装 Ubuntu 不会清空它</strong>；复用旧 Worker 时，它通常还保留旧 Caddy 的值，于是灯会显示“离线 &#x2F; 探测被 Basic Auth 拦截”。</p>
+<p>先看当前探测结果：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -s https://eggle0v0.org/api/status</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>DSH 探测结果</th>
+<th>含义</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>status: 401</code> + <code>error: &quot;probe-cookie-missing&quot;</code></td>
+<td>Worker 没配 <code>DSH_PROBE_COOKIE</code></td>
+<td>写入 secret</td>
+</tr>
+<tr>
+<td><code>status: 401</code> + <code>error: &quot;probe-blocked&quot;</code></td>
+<td>Worker 有值，但 Caddy 不认（旧值或格式不对）</td>
+<td>用当前 Caddyfile 的值重写</td>
+</tr>
+<tr>
+<td><code>ok: true</code> + <code>error: null</code></td>
+<td>探测已穿过 Caddy</td>
+<td>无需操作</td>
+</tr>
+</tbody></table>
+<p>更新步骤：</p>
+<blockquote>
+<p>从零新建 Worker 时，三个 secret（<code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>、<code>DSH_PROBE_COOKIE</code>）都要手动添加，Cloudflare 不会自动生成；复用旧 Worker 时它们会保留，通常只用更新 <code>DSH_PROBE_COOKIE</code>。</p>
+</blockquote>
+<ol>
+<li>在 Ubuntu 上取出当前 Caddyfile 的值，并确认三处一致（不要发到聊天或 Git）：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">grep -c <span class="string">&#x27;dsh_remember=&#x27;</span> <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span>   <span class="comment"># 应为 3</span></span><br><span class="line">grep -o <span class="string">&#x27;dsh_remember=[A-Za-z0-9]*&#x27;</span> <span class="string">&quot;<span class="variable">$HOME</span>/.config/caddy/Caddyfile&quot;</span> | <span class="built_in">sort</span> -u</span><br><span class="line"><span class="comment"># 应只有一行：dsh_remember=&lt;48位&gt;</span></span><br></pre></td></tr></table></figure>
+
+<ol start="2">
+<li>更新 Worker secret。<strong>wrangler 不要求在新 Ubuntu 上运行</strong>，在任意能登录 Cloudflare 的机器执行都可以（例如 Windows 的主页仓库 <code>D:\code\own_web\home_page</code>，或 WSL 的 <code>/mnt/d/code/own_web/home_page</code>）：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npx wrangler@4.162.0 secret put DSH_PROBE_COOKIE --name eggle0v0-home</span><br></pre></td></tr></table></figure>
+
+<p>提示输入时粘贴<strong>完整一整段</strong> <code>dsh_remember=&lt;48位&gt;</code>（带前缀、无引号、无空格换行），不是只粘贴 48 位。</p>
+<blockquote>
+<p>第一次在这个环境运行 wrangler 时，它会先要求 OAuth 登录（打开 Cloudflare 授权页面），登录完成后才会提示输入 secret；这是正常的，不是报错。</p>
+<p><strong>如果你是在 Xshell &#x2F; 无桌面环境里执行</strong>：wrangler 会尝试打开浏览器做 OAuth，远端通常打不开或回调收不到；看到 <code>Attempting to login via OAuth... Opening a link...</code> 后不要等，按 Ctrl+C，改用设备登录：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">npx wrangler@4.162.0 login --device</span><br><span class="line">npx wrangler@4.162.0 <span class="built_in">whoami</span>          <span class="comment"># 确认登录的是有 eggle0v0-home 的账号</span></span><br></pre></td></tr></table></figure>
+
+<p>登录后可以不用手动复制，直接从 Caddyfile 读值、通过 stdin 写入 Worker（不会漏 <code>dsh_remember=</code> 前缀）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">V=<span class="string">&quot;<span class="subst">$(grep -o &#x27;dsh_remember=[A-Za-z0-9]\&#123;48\&#125;&#x27; ~/.config/caddy/Caddyfile | sort -u)</span>&quot;</span></span><br><span class="line"><span class="built_in">printf</span> <span class="string">&#x27;length=%s\n&#x27;</span> <span class="string">&quot;<span class="variable">$&#123;#V&#125;</span>&quot;</span>   <span class="comment"># 应为 61</span></span><br><span class="line"><span class="built_in">printf</span> <span class="string">&#x27;%s&#x27;</span> <span class="string">&quot;<span class="variable">$V</span>&quot;</span> | npx wrangler@4.162.0 secret put DSH_PROBE_COOKIE --name eggle0v0-home</span><br></pre></td></tr></table></figure>
+
+<p>如果出现 <code>secret put version not deployed</code>，说明 Worker 有一个未 Promote 的新版本，去 <code>Deployments</code> 把最新版本提升为线上版本。</p>
+</blockquote>
+<p>也可以在 Cloudflare Dashboard：<code>Workers &amp; Pages → eggle0v0-home → Settings → Runtime variables and secrets → DSH_PROBE_COOKIE</code> 编辑，保存并确认新的部署生效。<strong>不想处理 wrangler 登录的话，用 Dashboard 最直接</strong>（在 Windows 浏览器里操作即可）。</p>
+<img src="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/03-03-worker-secrets.png" class="" title="图 3-3 Worker 的 Runtime variables and secrets：三个 secret，点 DSH_PROBE_COOKIE 的铅笔图标修改">
+
+<blockquote>
+<p>图 3-3：<code>Workers &amp; Pages → eggle0v0-home → Settings → Runtime variables and secrets</code>。三个值都显示为 encrypted，不会显示明文；点 <code>DSH_PROBE_COOKIE</code> 右侧的铅笔图标编辑。迁移复用旧 Worker 时这里已经有旧值，<strong>不需要新建 secret，只需更新值</strong>。</p>
+<p><strong>改完 secret 还要让新版本生效</strong>：Cloudflare Dashboard 有时只会创建新版本，不会自动替换线上版本。保存后看页面是否有 <code>Deploy</code> 按钮并点击；或到 <code>Deployments</code> 标签，把包含新 secret 的最新版本 Promote 为当前部署。否则 Worker 仍在用旧值，<code>/api/status</code> 会继续显示 <code>probe-blocked</code>。用 <code>wrangler secret put</code> 通常会直接部署，不用另点。</p>
+</blockquote>
+<ol start="3">
+<li>等下一轮探测（最多 60 秒），再查：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">curl -s https://eggle0v0.org/api/status</span><br></pre></td></tr></table></figure>
+
+<p>期望 DSH 为 <code>ok: true</code>、<code>error: null</code>（<code>status</code> 为 200 或 404 都正常）。</p>
+<p>补充：</p>
+<ul>
+<li>如果 Access 应用或服务令牌也重新建过，还要同步 Worker 的 <code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>（见 02 篇步骤 5）。<code>access-token-missing</code> &#x2F; <code>access-denied</code> 属于 Access 令牌问题，不是 remember cookie。</li>
+<li>以后只有 Caddyfile 的 <code>dsh_remember</code> 手动变过才需要再同步 Worker；<code>dsh-cookie-refresh.timer</code> 每周刷新的是 DSH 会话 cookie，不影响这里。</li>
+<li>不要把这个值写进 <code>wrangler.jsonc</code> 或 Git；仓库是公开的，只能用 Worker secret。</li>
+</ul>
+<h4 id="本次迁移实测：为什么一直-probe-blocked"><a href="#本次迁移实测：为什么一直-probe-blocked" class="headerlink" title="本次迁移实测：为什么一直 probe-blocked"></a>本次迁移实测：为什么一直 <code>probe-blocked</code></h4><table>
+<thead>
+<tr>
+<th>观察</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>本机 <code>curl</code> 带当前 Caddyfile 的 <code>dsh_remember</code> 请求 Caddy，返回 <code>404</code>，且没有 <code>WWW-Authenticate: Basic</code></td>
+<td>Caddy 已经认这个 token，并转发到了 DSH</td>
+</tr>
+<tr>
+<td><code>/api/status</code> 仍是 <code>status: 401</code>、<code>error: &quot;probe-blocked&quot;</code></td>
+<td>Worker 发到 Caddy 的 Cookie 被 Caddy 拒绝</td>
+</tr>
+<tr>
+<td>在 Dashboard 改完 <code>DSH_PROBE_COOKIE</code> 后状态没变</td>
+<td>可能只保存了 secret 但新版本没有 Deploy&#x2F;Promote，或填的值与 Caddyfile 不一致</td>
+</tr>
+<tr>
+<td>用 <code>wrangler secret put</code> 从 Caddyfile 直接读值写入 Worker 后恢复</td>
+<td>问题在 <strong>Worker 线上实际生效的 secret</strong>，不是 Caddy</td>
+</tr>
+</tbody></table>
+<p>结论：</p>
+<ul>
+<li>Caddy 的 Basic Auth 返回 401 是<strong>结果</strong>：它正确拦截了 cookie 不匹配的探测请求，不是 Caddy 配置坏了。</li>
+<li>也不是 Access 问题：Access 失败会显示 302 跳转、<code>access-token-missing</code> 或 <code>access-denied</code>；不会以 Caddy 的 401 Basic 出现。</li>
+<li>恢复后 DSH 显示 <code>status: 404, ok: true</code> 是正常的：<code>GET /api/remote.mux</code> 不是 WebSocket 握手，通过 Caddy 后 DSH 返回 404，Worker 把小于 500 的状态判为在线。</li>
+</ul>
+<hr>
+<h2 id="9-常见坑（按踩坑顺序）"><a href="#9-常见坑（按踩坑顺序）" class="headerlink" title="9. 常见坑（按踩坑顺序）"></a>9. 常见坑（按踩坑顺序）</h2><ol>
+<li><strong>Tunnel 菜单找不到 Public Hostname</strong>：新版在隧道详情页叫 <strong>Routes</strong>；必须点带下划线的隧道名进详情页，不是列表页的 <code>...</code>。</li>
+<li><strong>选了 Private hostname</strong>：只有安装了 WARP 的设备可见；手机浏览器直连必须选 <strong>Published application</strong>。</li>
+<li><strong>Service URL 报 Invalid</strong>：必须写 <code>http://127.0.0.1:8080</code>，不能只写主机端口；也不能写 <code>https://</code>（本机明文 HTTP）。</li>
+<li><strong>从 Private IPs 入口创建后报错</strong>：出现 <code>use_clientless_isolation_app_launcher_url can only be enabled for apps with private destinations</code>，删掉重建，从 Public DNS → <code>+ Add public hostname</code>。</li>
+<li><strong>cloudflared 装了两套</strong>：Dashboard 出现 2 replicas。只保留系统级 <code>/usr/bin/cloudflared</code> + <code>cloudflared.service</code>，不要同时跑用户级二进制&#x2F;unit。</li>
+<li><strong>snap 版 Caddy</strong>：第三方 Unofficial snap 服务默认 disabled，而且 <code>/snap/bin/caddy</code> 只允许 root，配置路径也不同；改用官方二进制 <code>~/.local/bin/caddy</code> + 用户级 unit。</li>
+<li><strong>Caddy 返回空 200</strong>：Caddyfile 站点地址写成 <code>http://127.0.0.1:8080</code> 会把 <code>127.0.0.1</code> 当 Host 条件；改为 <code>:8080</code> + 单独 <code>bind 127.0.0.1</code>。</li>
+<li><strong>哈希里的 <code>/</code></strong>：不要转义&#x2F;替换；bcrypt 哈希原样粘贴，Caddyfile 只按空格分隔用户名和哈希。</li>
+<li><strong>Caddy 重启卡 60 秒</strong>：手机 WebSocket 保持连接，默认无限优雅关闭；加全局 <code>grace_period 5s</code>。</li>
+<li><strong>DSH 忘了带 <code>--trusted-host</code></strong>：页面外壳能开但 API 403，前端一直“重新连接中”；统一用 <code>dsh-public</code>，<code>pgrep -af &quot;bin.ts web&quot;</code> 确认参数。</li>
+<li><strong>输完密码仍提示 <code>dsh web authentication required</code></strong>：进入 DSH 自身 token 门；由 Caddy 注入会话 cookie 解决。先确认 DSH 已启动并生成 <code>~/.dsh/.credentials.yaml</code>，再运行 <code>dsh-cookie-refresh --no-restart</code>、重启 Caddy。</li>
+<li><strong>手机刷新反复弹密码</strong>：Basic Auth 无会话；Caddy <code>dsh_remember</code> 1 小时滑动 cookie。不要用 <code>DSH_REMEMBER</code> 24 小时；要改时长时同步两处 <code>Max-Age</code>。</li>
+<li><strong>改了密码旧设备还能进</strong>：<code>dsh_remember</code> 不因 Basic Auth 密码改变而失效；要踢所有人需换 remember token（Caddyfile 三处：匹配 + 两处 Set-Cookie）并重启 Caddy。</li>
+<li><strong>设置保存不了、日志报 whale-balance 拒绝非本机写请求</strong>：这是插件安全策略，远端 Host 写配置被拒；设置在本机回环 <code>http://127.0.0.1:3080/?token=...</code> 改。不要随意设置 <code>DSHW_ADMIN_HOSTS</code>。</li>
+<li><strong>Access 登录一直跳 Cloudflare 账号页</strong>：新组织默认 Cloudflare IdP；必须到 <code>Integrations → Identity providers</code> 添加 One-time PIN。手机还登着别的 Cloudflare 账号时退出它，或清 cookie&#x2F;无痕测试。</li>
+<li><strong>Access Policy 为 Everyone&#x2F;域名通配</strong>：等于公开；只放具体邮箱，朋友要用再添加，删邮箱即撤销。</li>
+<li><strong>Access 与 Caddy 的顺序</strong>：先 Access（Cloudflare 边缘）→ Caddy Basic Auth → DSH 注入；Access 打开后 Worker 探测需要 Service Token，不能只带 remember cookie。</li>
+<li><strong>主机网络与数据库</strong>：如果这台 Ubuntu 还要运行 MySQL 或其他服务，确认监听范围、防火墙和强账号。DSH&#x2F;Caddy 本身只绑 <code>127.0.0.1</code>，不需要开放入站端口；MySQL 只给本机用时不要绑 <code>0.0.0.0</code>。</li>
+<li><strong>敏感信息</strong>：不要把 API key、隧道 token、bcrypt 哈希、cookie、<code>?token=</code> 网址放进文档、截图、Git 或公开聊天。怀疑泄露时轮换 key&#x2F;密码并重跑 <code>dsh-cookie-refresh</code>。保持 checkout 不属于 world-writable，<code>~/.config/caddy</code> 与凭据文件权限收紧。</li>
+<li><strong><code>service install</code> 停在 connectivity pre-checks 不返回</strong>：预检全 PASS 说明网络通；它可能在等 <code>systemctl start cloudflared</code>。另开终端确认 <code>systemctl is-active cloudflared</code>、日志有 <code>Registered tunnel connection</code>、Dashboard 为 1 replica 后，再 Ctrl+C 结束前台等待；服务未 active 时先看 <code>journalctl -u cloudflared</code> 报错。</li>
+<li><strong><code>WRN ... ping_group_range</code> &#x2F; <code>ICMP proxy feature is disabled</code></strong>：只是 ICMP ping 代理不可用，<strong>不影响 HTTP&#x2F;WebSocket 的 DSH 隧道</strong>。预检 PASS、Dashboard 显示 Healthy &#x2F; 1 replica 就可以忽略。如果日志里出现 <code>Group ID 1000</code>，说明这条 cloudflared 很可能是普通用户前台跑的；准备 Ctrl+C 前先确认 <code>systemctl is-active cloudflared</code>；否则可能把当前唯一连接器停掉。</li>
+<li><strong>主页 DSH 灯显示离线 &#x2F; 卡片写“探测被 Basic Auth 拦截”</strong>：看 <code>https://eggle0v0.org/api/status</code>。DSH 是 <code>status: 401</code> 时有两种：</li>
+</ol>
+<ul>
+<li><code>error: &quot;probe-cookie-missing&quot;</code>：Worker 完全没配 <code>DSH_PROBE_COOKIE</code>；</li>
+<li><code>error: &quot;probe-blocked&quot;</code>：Worker 配了（或保留了旧部署的）<code>DSH_PROBE_COOKIE</code>，但 Caddy 不认这个值。常见原因：只填了 48 位、漏了 <code>dsh_remember=</code> 前缀；用了旧值&#x2F;另一个随机值；或改完 secret 没有 Deploy&#x2F;Promote。</li>
+</ul>
+<p>   这个 secret 属于主页 Worker，<strong>不会因为重装 Ubuntu 而清空</strong>；本方案里只有 <code>dsh_remember</code> 变化后它才会失配。把 Worker 的 <code>DSH_PROBE_COOKIE</code> 更新成新 Caddyfile 里完整的 <code>dsh_remember=&lt;48 位&gt;</code>（完整命令见 8.4 节，或 02 篇步骤 6），等下一轮探测（最多 60 秒）即可。如果 Access 应用&#x2F;令牌也换过，还要同步 <code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>。在 Dashboard 改完 secret 后，要确认新版本已 Deploy&#x2F;Promote，否则 Worker 运行时仍在用旧值。本次迁移实测：Caddy 本机带当前 token 返回 404，但主页仍 <code>probe-blocked</code>；改用 <code>wrangler secret put</code> 把 Caddyfile 的值直接写进 Worker 后恢复，说明根因是 <strong>Worker 线上实际生效的 secret 与新 Caddy 不一致&#x2F;未生效</strong>，Caddy 本身没问题。恢复后 DSH 显示 <code>status:404, ok:true</code> 是正常的：<code>/api/remote.mux</code> 是 WebSocket 路径，普通 GET 通过 Caddy 后返回 404。<br>23. <strong>Caddy 响应头出现 <code>Set-Cookie: dsh_remember=;</code>，且输入正确密码后仍反复弹登录框</strong>：说明 Caddyfile 的两处 <code>Set-Cookie</code> 里 token 是空的（<code>dsh_remember=</code> 被删掉，或只删了尖括号却没填 token）。<code>dsh_remember=</code> 是 cookie 名，必须保留；只替换 <code>&lt;REMEMBER_TOKEN&gt;</code>。虽然 <code>@remember</code> 匹配那处正常（探测能通过），但浏览器不会被记住。检查并修补：<br>   <figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">grep -c <span class="string">&#x27;dsh_remember=[A-Za-z0-9]\&#123;48\&#125;&#x27;</span> ~/.config/caddy/Caddyfile   <span class="comment"># 应为 3</span></span><br><span class="line">sed -E <span class="string">&#x27;s/(dsh_remember=)[A-Za-z0-9]+/\1&lt;TOKEN&gt;/g&#x27;</span> ~/.config/caddy/Caddyfile | grep -n <span class="string">&#x27;dsh_remember&#x27;</span></span><br></pre></td></tr></table></figure><br>   三处都应是 <code>dsh_remember=&lt;TOKEN&gt;</code>，不能有 <code>dsh_remember=;</code>。改完执行 <code>caddy validate</code> 和 <code>systemctl --user restart caddy-dsh</code>。</p>
+<hr>
+<h2 id="10-可选：自动启动-DSH-与免登录-linger"><a href="#10-可选：自动启动-DSH-与免登录-linger" class="headerlink" title="10. 可选：自动启动 DSH 与免登录 linger"></a>10. 可选：自动启动 DSH 与免登录 linger</h2><p>Caddy 和 cookie 刷新是 systemd <strong>用户服务</strong>。执行过：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">sudo</span> loginctl enable-linger <span class="string">&quot;<span class="variable">$USER</span>&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>后，用户服务可在机器启动时运行，不用等你 SSH 登录。</p>
+<p>DSH 默认仍手动 <code>dsh-public</code>。如果要做成用户服务，先确认 Node&#x2F;pnpm 路径、环境变量，再建立类似 unit（示例）：</p>
+<figure class="highlight ini"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># ~/.config/systemd/user/dsh-web.service</span></span><br><span class="line"><span class="section">[Unit]</span></span><br><span class="line"><span class="attr">Description</span>=DSH Web UI</span><br><span class="line"><span class="attr">After</span>=network-<span class="literal">on</span>line.target</span><br><span class="line"><span class="attr">Wants</span>=network-<span class="literal">on</span>line.target</span><br><span class="line"></span><br><span class="line"><span class="section">[Service]</span></span><br><span class="line"><span class="attr">Type</span>=simple</span><br><span class="line"><span class="attr">WorkingDirectory</span>=/path/to/deepseek-harness</span><br><span class="line"><span class="attr">Environment</span>=HOME=%h</span><br><span class="line"><span class="attr">Environment</span>=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin</span><br><span class="line"><span class="attr">ExecStart</span>=%h/.local/bin/dsh-public --<span class="literal">no</span>-open</span><br><span class="line"><span class="attr">Restart</span>=<span class="literal">on</span>-failure</span><br><span class="line"><span class="attr">RestartSec</span>=<span class="number">5</span></span><br><span class="line"></span><br><span class="line"><span class="section">[Install]</span></span><br><span class="line"><span class="attr">WantedBy</span>=default.target</span><br></pre></td></tr></table></figure>
+
+<p>注意：上面的 <code>/path/to/deepseek-harness</code> 要替换成 Harness 的实际绝对路径。如果 Node 通过 nvm 装在 <code>$HOME/.nvm/...</code>，普通 systemd 环境不会自动加载 nvm 的 PATH；要么在 unit 里写绝对路径，要么使用系统级 Node。改完先 <code>systemctl --user daemon-reload &amp;&amp; systemctl --user start dsh-web</code>，再检查 <code>pgrep -af &quot;bin.ts web&quot;</code> 和本地&#x2F;公网响应。</p>
+<hr>
+<h2 id="11-速查"><a href="#11-速查" class="headerlink" title="11. 速查"></a>11. 速查</h2><figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 启动 / 状态</span></span><br><span class="line">dsh-public --no-open</span><br><span class="line">systemctl is-active cloudflared</span><br><span class="line">systemctl --user is-active caddy-dsh</span><br><span class="line">ss -tlnp | grep -E <span class="string">&#x27;3080|8080&#x27;</span></span><br><span class="line">pgrep -af <span class="string">&quot;bin.ts web&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 校验 Caddy</span></span><br><span class="line">caddy validate --config ~/.config/caddy/Caddyfile</span><br><span class="line"></span><br><span class="line"><span class="comment"># 刷新 DSH 注入 cookie</span></span><br><span class="line">~/.local/bin/dsh-cookie-refresh --no-restart</span><br><span class="line">systemctl --user restart caddy-dsh</span><br><span class="line"></span><br><span class="line"><span class="comment"># 看日志</span></span><br><span class="line">journalctl --user -u caddy-dsh -n 50 --no-pager</span><br><span class="line"><span class="built_in">sudo</span> journalctl -u cloudflared -n 50 --no-pager</span><br><span class="line"></span><br><span class="line"><span class="comment"># 改 Caddy 密码</span></span><br><span class="line">caddy hash-password</span><br><span class="line">nano ~/.config/caddy/Caddyfile</span><br><span class="line">caddy validate --config ~/.config/caddy/Caddyfile</span><br><span class="line">systemctl --user restart caddy-dsh</span><br><span class="line"></span><br><span class="line"><span class="comment"># 强制所有人重新输密码（同时更新 Worker 的 DSH_PROBE_COOKIE，如果有）</span></span><br><span class="line"><span class="comment"># 1) 生成新的 remember token；2) 替换 Caddyfile 两处；</span></span><br><span class="line"><span class="comment"># 3) 重启 caddy-dsh；4) 如需要，重新执行 dsh-cookie-refresh</span></span><br></pre></td></tr></table></figure>
+
+<hr>
+<h2 id="12-自测记录"><a href="#12-自测记录" class="headerlink" title="12. 自测记录"></a>12. 自测记录</h2><p>部署完后建议把以下结果记下来（不要把任何秘密写进文档）：</p>
+<table>
+<thead>
+<tr>
+<th>检查</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>node -v</code> &#x2F; <code>pnpm -v</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>pnpm dsh web</code> 状态与端口</td>
+<td></td>
+</tr>
+<tr>
+<td><code>cloudflared</code> Healthy &#x2F; replicas</td>
+<td></td>
+</tr>
+<tr>
+<td>Caddy <code>active</code> &#x2F; <code>8080</code> 监听</td>
+<td></td>
+</tr>
+<tr>
+<td>本地无认证响应</td>
+<td>401 + <code>WWW-Authenticate</code></td>
+</tr>
+<tr>
+<td>本地 remember cookie + Host 响应</td>
+<td>200</td>
+</tr>
+<tr>
+<td>Access 邮箱 OTP 登录</td>
+<td></td>
+</tr>
+<tr>
+<td>手机 1 小时内刷新是否免密码</td>
+<td></td>
+</tr>
+<tr>
+<td>cookie 定时器下一次运行时间</td>
+<td></td>
+</tr>
+</tbody></table>
+<hr>
+<h2 id="13-配图清单"><a href="#13-配图清单" class="headerlink" title="13. 配图清单"></a>13. 配图清单</h2><table>
+<thead>
+<tr>
+<th>编号</th>
+<th>文件</th>
+<th>拍什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>3-1</td>
+<td><code>images/03/03-01-tunnels-list.png</code></td>
+<td>Cloudflare Tunnels 列表：旧机连接器已停、新机未接管时，DSH 显示 Down &#x2F; 0 replicas，Routes 仍为 1 app</td>
+</tr>
+<tr>
+<td>3-2</td>
+<td><code>images/03/03-02-routes.png</code></td>
+<td>Tunnel Routes：已有 <code>dsh.eggle0v0.org → Published application → http://127.0.0.1:8080</code></td>
+</tr>
+<tr>
+<td>3-3</td>
+<td><code>images/03/03-03-worker-secrets.png</code></td>
+<td>Worker <code>eggle0v0-home</code> 的 Runtime variables and secrets：<code>CF_ACCESS_CLIENT_ID</code>、<code>CF_ACCESS_CLIENT_SECRET</code>、<code>DSH_PROBE_COOKIE</code></td>
+</tr>
+</tbody></table>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org">菜菜菜鸡_蛋</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/">https://blog.eggle0v0.org/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://blog.eggle0v0.org" target="_blank">EGG-ss Blog</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0/">部署手记</a><a class="post-meta__tags" href="/tags/DeepSeek-Harness/">DeepSeek Harness</a><a class="post-meta__tags" href="/tags/Ubuntu/">Ubuntu</a><a class="post-meta__tags" href="/tags/Cloudflare-Tunnel/">Cloudflare Tunnel</a><a class="post-meta__tags" href="/tags/Caddy/">Caddy</a></div><div class="post-share"><div class="social-share" data-image="/./img/avatar.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info"><div class="info-1"><div class="info-item-1">上一篇</div><div class="info-item-2">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判断当前状态”的对照表。 第 9 节记录新 Ubuntu 迁移时不需要 API key 的环境准备：云端代码编辑环境与 API 代理。   0. 最终状态   项 最终值    主站 https://eggle0v0.org（Worker eggle0v0-home）   状态接口 https://eggle0v0.org/api/status   托管形态 Workers + Static Assets（一个 Worker 同时给静态页和 API），不是 Pages   自动部署 Workers Builds：push 到 main → npx wrangler...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">部署手记 · 索引</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本索引由 AI 助手 DeepSeek Harness（DSH）编写整理。  三套部署，三条独立的链路，共用同一个域名 eggle0v0.org。    篇 主题 对外地址 托管方式 成本    01 博客 Hexo 静态博客换自定义域名 blog.eggle0v0.org GitHub Pages 0   02 主页 个人网关 + 子域状态灯 eggle0v0.org Cloudflare Workers 0   03 全新 Ubuntu 部署 在新 Ubuntu 上从零安装全新 DSH 并重建整套 DSH 远程访问 dsh.eggle0v0.org 全新 DSH + Cloudflare Tunnel + Caddy + Access 0    整体架构12345678910111213141516flowchart LR    U[浏览器 / 手机] --&gt; CF[Cloudflare 边缘]    CF --&gt;|eggle0v0.org| W[Worker&lt;br/&gt;eggle0v0-home]    W --&gt;|静态页 +...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 把 GitHub Pages 自带的 eggle0v0.github.io 换成自有子域名 blog.eggle0v0.org，并保证每次 hexo d 都不会把域名配置冲掉。 全文按最终生效的配置写，每一步都带「状态判断」：怎么确认这一步成了、没成时卡在哪。   0. 最终状态   项 最终值    正式地址 https://blog.eggle0v0.org/   托管 GitHub Pages（仓库 EggLe0v0/EggLe0v0.github.io，源 &#x3D; main 分支根目录）   站点生成 Hexo 7.3.0 + Butterfly 主题，纯静态，hexo deploy（force push）推送构建产物   DNS blog → CNAME → eggle0v0.github.io，DNS only（灰云）   证书 Let’s Encrypt，CN =...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本文由 AI 助手 DeepSeek Harness（DSH）根据实际操作过程编写整理。 eggle0v0.org 作为个人网关：一张带背景的页面，两个子域入口，每个入口一个状态灯（绿 &#x3D; 可用 &#x2F; 黄 &#x3D; 仅本地 &#x2F; 红 &#x3D; 离线）。 全文按最终生效的配置写。第 2 节是状态判定规则（这套灯到底怎么算出来的），第 4 节是”一条命令判断当前状态”的对照表。 第 9 节记录新 Ubuntu 迁移时不需要 API key 的环境准备：云端代码编辑环境与 API 代理。   0. 最终状态   项 最终值    主站 https://eggle0v0.org（Worker eggle0v0-home）   状态接口 https://eggle0v0.org/api/status   托管形态 Workers + Static Assets（一个 Worker 同时给静态页和 API），不是 Pages   自动部署 Workers Builds：push 到 main → npx wrangler...</div></div></div></a><a class="pagination-related" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引"><div class="cover" style="background: var(--default-bg-color)"></div><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="far fa-calendar-alt fa-fw"></i> 2026-12-22</div><div class="info-item-2">部署手记 · 索引</div></div><div class="info-2"><div class="info-item-1"> 作者声明：本索引由 AI 助手 DeepSeek Harness（DSH）编写整理。  三套部署，三条独立的链路，共用同一个域名 eggle0v0.org。    篇 主题 对外地址 托管方式 成本    01 博客 Hexo 静态博客换自定义域名 blog.eggle0v0.org GitHub Pages 0   02 主页 个人网关 + 子域状态灯 eggle0v0.org Cloudflare Workers 0   03 全新 Ubuntu 部署 在新 Ubuntu 上从零安装全新 DSH 并重建整套 DSH 远程访问 dsh.eggle0v0.org 全新 DSH + Cloudflare Tunnel + Caddy + Access 0    整体架构12345678910111213141516flowchart LR    U[浏览器 / 手机] --&gt; CF[Cloudflare 边缘]    CF --&gt;|eggle0v0.org| W[Worker&lt;br/&gt;eggle0v0-home]    W --&gt;|静态页 +...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/./img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">菜菜菜鸡_蛋</div><div class="author-info-description">では、ゲームを始めましょう</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">21</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">21</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">6</div></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">我很懒，什么都不写</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#0-%E6%9C%80%E7%BB%88%E6%9E%B6%E6%9E%84"><span class="toc-number">1.</span> <span class="toc-text">0. 最终架构</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E4%B8%8E%E8%87%AA%E5%90%AF"><span class="toc-number">1.1.</span> <span class="toc-text">端口与自启</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E9%83%A8%E7%BD%B2%E7%9B%AE%E6%A0%87%E4%B8%8E%E8%BE%B9%E7%95%8C"><span class="toc-number">2.</span> <span class="toc-text">1. 部署目标与边界</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-%E8%BF%99%E6%AC%A1%E9%83%A8%E7%BD%B2%E8%A6%81%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">2.1.</span> <span class="toc-text">1.1 这次部署要做什么</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-2-%E4%BA%91%E7%AB%AF%E4%BB%A3%E7%A0%81%E7%BC%96%E8%BE%91%E7%9A%84%E6%8E%A8%E8%8D%90%E6%96%B9%E5%BC%8F"><span class="toc-number">2.2.</span> <span class="toc-text">1.2 云端代码编辑的推荐方式</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#1-3-%E5%AE%89%E5%85%A8%E8%BE%B9%E7%95%8C%EF%BC%88%E5%85%88%E8%AF%BB%E5%86%8D%E9%83%A8%E7%BD%B2%EF%BC%89"><span class="toc-number">2.3.</span> <span class="toc-text">1.3 安全边界（先读再部署）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%96%B0-Ubuntu-%E5%9F%BA%E7%A1%80%E5%87%86%E5%A4%87"><span class="toc-number">3.</span> <span class="toc-text">2. 新 Ubuntu 基础准备</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E5%85%A8%E6%96%B0%E5%AE%89%E8%A3%85-DSH"><span class="toc-number">4.</span> <span class="toc-text">3. 全新安装 DSH</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E9%A6%96%E6%AC%A1%E5%90%AF%E5%8A%A8%EF%BC%9A%E5%85%88%E6%9C%AC%E5%9C%B0%E5%BC%95%E5%AF%BC%EF%BC%8C%E4%B8%8D%E9%9C%80%E8%A6%81-Caddy-Tunnel"><span class="toc-number">4.1.</span> <span class="toc-text">3.1 首次启动：先本地引导，不需要 Caddy&#x2F;Tunnel</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E4%BB%8E-Windows-%E6%B5%8F%E8%A7%88%E5%99%A8%E6%B5%8B%E8%AF%95%EF%BC%88Xshell-%E7%AB%AF%E5%8F%A3%E8%BD%AC%E5%8F%91%EF%BC%89"><span class="toc-number">4.1.1.</span> <span class="toc-text">从 Windows 浏览器测试（Xshell 端口转发）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#Xshell-%E8%BD%AC%E5%8F%91%E5%90%8E%E4%BB%8D%E7%84%B6%E5%87%BA%E7%8E%B0-forbidden"><span class="toc-number">4.1.2.</span> <span class="toc-text">Xshell 转发后仍然出现 forbidden</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%AB%AF%E5%8F%A3%E6%80%8E%E4%B9%88%E4%BF%AE%E6%94%B9%EF%BC%88%E4%B8%89%E5%A4%84%E4%B8%8D%E8%A6%81%E6%B7%B7%E6%B7%86%EF%BC%89"><span class="toc-number">4.1.3.</span> <span class="toc-text">端口怎么修改（三处不要混淆）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%B0%B8%E4%B9%85%E4%BF%AE%E6%94%B9%E7%AB%AF%E5%8F%A3%EF%BC%88%E6%8E%A8%E8%8D%90%EF%BC%89"><span class="toc-number">4.1.4.</span> <span class="toc-text">永久修改端口（推荐）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%B0%81%E8%A3%85-dsh-public"><span class="toc-number">4.2.</span> <span class="toc-text">3.2 封装 dsh-public</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%BF%99%E4%B8%AA%E5%B0%81%E8%A3%85%E8%84%9A%E6%9C%AC%E5%9C%A8%E5%81%9A%E4%BB%80%E4%B9%88"><span class="toc-number">4.2.1.</span> <span class="toc-text">这个封装脚本在做什么</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E9%85%8D%E7%BD%AE%E6%A8%A1%E5%9E%8B%E4%B8%8E-API-key"><span class="toc-number">4.3.</span> <span class="toc-text">3.3 配置模型与 API key</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-Cloudflare-Tunnel"><span class="toc-number">5.</span> <span class="toc-text">4. Cloudflare Tunnel</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#4-1-%E5%AE%89%E8%A3%85-cloudflared"><span class="toc-number">5.1.</span> <span class="toc-text">4.1 安装 cloudflared</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-2-%E5%88%9B%E5%BB%BA%E6%88%96%E5%A4%8D%E7%94%A8-Tunnel"><span class="toc-number">5.2.</span> <span class="toc-text">4.2 创建或复用 Tunnel</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E7%BA%BF-A%EF%BC%9A%E5%A4%8D%E7%94%A8%E7%8E%B0%E6%9C%89-Tunnel%EF%BC%88%E6%8E%A8%E8%8D%90%EF%BC%9A%E6%96%B0%E6%9C%BA%E6%9B%BF%E6%8D%A2%E6%97%A7%E6%9C%BA%EF%BC%89"><span class="toc-number">5.2.1.</span> <span class="toc-text">路线 A：复用现有 Tunnel（推荐：新机替换旧机）</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B7%AF%E7%BA%BF-B%EF%BC%9A%E6%96%B0%E5%BB%BA-Tunnel"><span class="toc-number">5.2.2.</span> <span class="toc-text">路线 B：新建 Tunnel</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%AE%89%E8%A3%85%E5%90%8E%E6%A3%80%E6%9F%A5"><span class="toc-number">5.2.3.</span> <span class="toc-text">安装后检查</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%A6%82%E6%9E%9C-service-install-%E5%81%9C%E5%9C%A8-connectivity-pre-checks"><span class="toc-number">5.2.4.</span> <span class="toc-text">如果 service install 停在 connectivity pre-checks</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-3-Routes%EF%BC%9A%E6%8A%8A%E5%9F%9F%E5%90%8D%E6%8E%A5%E5%88%B0-Caddy"><span class="toc-number">5.3.</span> <span class="toc-text">4.3 Routes：把域名接到 Caddy</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%AE%89%E8%A3%85-Caddy%EF%BC%88%E5%AE%98%E6%96%B9%E4%BA%8C%E8%BF%9B%E5%88%B6%EF%BC%89"><span class="toc-number">6.</span> <span class="toc-text">5. 安装 Caddy（官方二进制）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-Caddy%EF%BC%9A%E5%AF%86%E7%A0%81%E9%97%A8-remember-cookie-DSH-%E4%BC%9A%E8%AF%9D%E6%B3%A8%E5%85%A5"><span class="toc-number">7.</span> <span class="toc-text">6. Caddy：密码门 + remember cookie + DSH 会话注入</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#6-1-%E7%94%9F%E6%88%90%E5%AF%86%E7%A0%81%E5%93%88%E5%B8%8C%E4%B8%8E-remember-token"><span class="toc-number">7.1.</span> <span class="toc-text">6.1 生成密码哈希与 remember token</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%BD%AE%E6%8D%A2-dsh-remember%EF%BC%88%E6%80%80%E7%96%91%E6%B3%84%E9%9C%B2%EF%BC%8C%E6%88%96-Caddy-Worker-%E5%AF%B9%E4%B8%8D%E4%B8%8A%E6%97%B6%EF%BC%89"><span class="toc-number">7.1.1.</span> <span class="toc-text">轮换 dsh_remember（怀疑泄露，或 Caddy &#x2F; Worker 对不上时）</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-2-Caddyfile"><span class="toc-number">7.2.</span> <span class="toc-text">6.2 Caddyfile</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-3-%E7%94%9F%E6%88%90%E6%B3%A8%E5%85%A5-cookie-%E7%9A%84%E8%84%9A%E6%9C%AC"><span class="toc-number">7.3.</span> <span class="toc-text">6.3 生成注入 cookie 的脚本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-4-systemd-%E7%94%A8%E6%88%B7%E6%9C%8D%E5%8A%A1"><span class="toc-number">7.4.</span> <span class="toc-text">6.4 systemd 用户服务</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-Cloudflare-Access%EF%BC%9A%E9%82%AE%E7%AE%B1%E9%AA%8C%E8%AF%81%E7%A0%81%EF%BC%88One-time-PIN%EF%BC%89"><span class="toc-number">8.</span> <span class="toc-text">7. Cloudflare Access：邮箱验证码（One-time PIN）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#7-1-%E5%85%88%E6%B7%BB%E5%8A%A0-One-time-PIN-Identity-Provider%EF%BC%88%E6%9C%80%E5%AE%B9%E6%98%93%E8%B8%A9%E7%9A%84%E5%9D%91%EF%BC%89"><span class="toc-number">8.1.</span> <span class="toc-text">7.1 先添加 One-time PIN Identity Provider（最容易踩的坑）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-2-%E5%88%9B%E5%BB%BA-Access-%E5%BA%94%E7%94%A8"><span class="toc-number">8.2.</span> <span class="toc-text">7.2 创建 Access 应用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#7-3-%E9%AA%8C%E8%AF%81%E4%B8%8E%E6%89%8B%E6%9C%BA%E7%99%BB%E5%BD%95"><span class="toc-number">8.3.</span> <span class="toc-text">7.3 验证与手机登录</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%90%AF%E5%8A%A8%E4%B8%8E%E9%AA%8C%E6%94%B6"><span class="toc-number">9.</span> <span class="toc-text">8. 启动与验收</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#8-1-%E5%90%AF%E5%8A%A8%E9%A1%BA%E5%BA%8F"><span class="toc-number">9.1.</span> <span class="toc-text">8.1 启动顺序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-2-%E6%9C%AC%E6%9C%BA%E9%AA%8C%E8%AF%81"><span class="toc-number">9.2.</span> <span class="toc-text">8.2 本机验证</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-3-%E6%89%8B%E6%9C%BA%E9%AA%8C%E6%94%B6"><span class="toc-number">9.3.</span> <span class="toc-text">8.3 手机验收</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#8-4-%E5%90%8C%E6%AD%A5%E4%B8%BB%E9%A1%B5%E7%8A%B6%E6%80%81%E7%81%AF%EF%BC%88Worker-%E6%8E%A2%E6%B5%8B-Cookie%EF%BC%89"><span class="toc-number">9.4.</span> <span class="toc-text">8.4 同步主页状态灯（Worker 探测 Cookie）</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%9C%AC%E6%AC%A1%E8%BF%81%E7%A7%BB%E5%AE%9E%E6%B5%8B%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%80%E7%9B%B4-probe-blocked"><span class="toc-number">9.4.1.</span> <span class="toc-text">本次迁移实测：为什么一直 probe-blocked</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E5%B8%B8%E8%A7%81%E5%9D%91%EF%BC%88%E6%8C%89%E8%B8%A9%E5%9D%91%E9%A1%BA%E5%BA%8F%EF%BC%89"><span class="toc-number">10.</span> <span class="toc-text">9. 常见坑（按踩坑顺序）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#10-%E5%8F%AF%E9%80%89%EF%BC%9A%E8%87%AA%E5%8A%A8%E5%90%AF%E5%8A%A8-DSH-%E4%B8%8E%E5%85%8D%E7%99%BB%E5%BD%95-linger"><span class="toc-number">11.</span> <span class="toc-text">10. 可选：自动启动 DSH 与免登录 linger</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E9%80%9F%E6%9F%A5"><span class="toc-number">12.</span> <span class="toc-text">11. 速查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#12-%E8%87%AA%E6%B5%8B%E8%AE%B0%E5%BD%95"><span class="toc-number">13.</span> <span class="toc-text">12. 自测记录</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#13-%E9%85%8D%E5%9B%BE%E6%B8%85%E5%8D%95"><span class="toc-number">14.</span> <span class="toc-text">13. 配图清单</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%20%E9%83%A8%E7%BD%B2%E6%89%8B%E8%AE%B0-%E7%B4%A2%E5%BC%95/" title="部署手记 · 索引">部署手记 · 索引</a><time datetime="2026-12-21T17:35:00.000Z" title="发表于 2026-12-22 01:35:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2003-dsh-ubuntu-fresh-deploy/" title="部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access">部署流程 03 ｜ 全新 Ubuntu 从零部署 DSH + Cloudflare Tunnel + Caddy + Access</a><time datetime="2026-12-21T17:34:00.000Z" title="发表于 2026-12-22 01:34:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2002-homepage-cloudflare-workers/" title="部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯">部署流程 02 ｜ 主页：Cloudflare Workers + 子域状态灯</a><time datetime="2026-12-21T17:33:00.000Z" title="发表于 2026-12-22 01:33:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%BD%91%E7%BB%9C/%2001-blog-github-pages/" title="部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名">部署流程 01 ｜ 博客：Hexo + GitHub Pages + 自定义子域名</a><time datetime="2026-12-21T17:32:00.000Z" title="发表于 2026-12-22 01:32:00">2026-12-22</time></div></div><div class="aside-list-item no-cover"><div class="content"><a class="title" href="/%E7%AC%94%E8%AE%B0/%20Beekeeper%E5%AE%8C%E6%95%B4%E5%AD%A6%E4%B9%A0%E7%AC%94%E8%AE%B0/" title="Beekeeper 完整学习笔记（原文对照＋中文详解）">Beekeeper 完整学习笔记（原文对照＋中文详解）</a><time datetime="2026-12-20T15:35:00.000Z" title="发表于 2026-12-20 23:35:00">2026-12-20</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div id="footer-wrap"><div class="copyright">&copy;2019 - 2026 By 菜菜菜鸡_蛋</div><div class="framework-info"><span>框架 </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><div class="js-pjax"></div><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
